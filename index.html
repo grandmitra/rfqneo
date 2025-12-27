@@ -1,0 +1,4398 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RFQ Management - Dual Mode</title>
+    <style>
+        /* Modal khusus untuk input URL gambar di mobile */
+        .image-url-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .image-url-modal.active {
+            display: flex;
+        }
+
+        .modal-image-url-content {
+            background: white;
+            border-radius: 15px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        .modal-image-url-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 15px 15px 0 0;
+        }
+
+        .modal-image-url-header h3 {
+            margin: 0;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-image-url-body {
+            padding: 20px;
+        }
+
+        .modal-image-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e1e1;
+            border-radius: 10px;
+            font-size: 16px;
+            margin-bottom: 15px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .modal-image-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .modal-image-preview {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 10px;
+            border: 2px dashed #ddd;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .modal-image-preview.show {
+            display: block;
+        }
+
+        .modal-image-url-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-image-url-actions button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .modal-cancel-btn {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .modal-save-btn {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+        }
+
+        /* Tombol URL yang lebih besar di mobile */
+        @media (max-width: 768px) {
+            .btn-url-mobile {
+                padding: 8px 12px !important;
+                font-size: 12px !important;
+                width: 100% !important;
+                margin-top: 5px;
+            }
+            
+            .image-url-input {
+                flex-direction: column;
+            }
+            
+            .image-url-input input {
+                font-size: 14px !important;
+                padding: 10px !important;
+            }
+        }
+        
+        /* Tambahkan di bagian CSS setelah .item-image-cell */
+        .item-image-cell {
+            text-align: center;
+            min-width: 150px; /* Lebar minimum untuk kolom gambar */
+        }
+
+        .image-url-input {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            width: 100%;
+        }
+
+        .image-url-input input {
+            flex: 1;
+            min-width: 0; /* Penting untuk flexbox di mobile */
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 12px; /* Ukuran font lebih kecil untuk mobile */
+        }
+
+        .image-url-input .btn {
+            flex-shrink: 0;
+            padding: 8px 10px;
+            white-space: nowrap;
+        }
+
+        .image-preview-container {
+            margin-top: 5px;
+            text-align: center;
+        }
+
+        .image-preview {
+            max-width: 60px;
+            max-height: 60px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            display: none;
+        }
+
+        .image-preview.show {
+            display: inline-block;
+        }
+
+        /* Media query khusus untuk mobile */
+        @media (max-width: 768px) {
+            .items-table th:nth-child(2), /* Kolom GAMBAR */
+            .items-table td:nth-child(2) {
+                min-width: 180px; /* Lebarkan kolom gambar di mobile */
+                width: 180px;
+            }
+            
+            .image-url-input {
+                flex-direction: column;
+                gap: 5px;
+            }
+            
+            .image-url-input input {
+                width: 100%;
+                font-size: 11px;
+                padding: 6px 8px;
+            }
+            
+            .image-url-input .btn {
+                width: 100%;
+                padding: 6px;
+                font-size: 11px;
+            }
+            
+            .image-preview {
+                max-width: 50px;
+                max-height: 50px;
+            }
+            
+            /* Untuk table yang harus scroll horizontal */
+            .items-section {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch; /* Smooth scroll di iOS */
+            }
+            
+            .items-table {
+                min-width: 1600px; /* Pastikan tabel cukup lebar */
+            }
+        }
+
+        @media (max-width: 480px) {
+            .items-table th:nth-child(2),
+            .items-table td:nth-child(2) {
+                min-width: 200px; /* Lebih lebar lagi di ponsel kecil */
+                width: 200px;
+            }
+            
+            .image-url-input input {
+                font-size: 10px;
+                padding: 5px 6px;
+            }
+            
+            .image-preview {
+                max-width: 40px;
+                max-height: 40px;
+            }
+        }
+
+        /* Style untuk preview gambar yang lebih besar saat hover (opsional) */
+        .image-preview:hover {
+            transform: scale(1.5);
+            z-index: 100;
+            position: relative;
+            transition: transform 0.3s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        :root {
+            --primary: #3a7bd5;
+            --secondary: #00d2ff;
+            --success: #4cc9f0;
+            --danger: #f72585;
+            --warning: #f8961e;
+            --info: #4361ee;
+            --profit: #43e97b;
+            --loss: #ff4757;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --sidebar-width: 250px;
+            --sidebar-width-collapsed: 60px;
+            --transition-speed: 0.3s;
+        }
+        
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #3a7bd5 0%, #00d2ff 100%);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        .app-wrapper {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 99;
+        }
+        
+        .sidebar-overlay.active {
+            display: block;
+        }
+        
+        .sidebar {
+            width: var(--sidebar-width);
+            background: linear-gradient(180deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 20px 0;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            box-shadow: 5px 0 15px rgba(0,0,0,0.2);
+            z-index: 100;
+            transition: transform var(--transition-speed) ease, width var(--transition-speed) ease;
+            overflow-x: hidden;
+        }
+        
+        .sidebar.collapsed {
+            width: var(--sidebar-width-collapsed);
+            transform: translateX(0);
+        }
+        
+        .sidebar.active {
+            transform: translateX(0);
+        }
+        
+        .sidebar-toggle {
+            position: absolute;
+            top: 20px;
+            right: -15px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 101;
+            transition: all 0.3s ease;
+        }
+        
+        .sidebar-toggle:hover {
+            transform: scale(1.1);
+        }
+        
+        .sidebar.collapsed .sidebar-toggle {
+            right: -15px;
+            transform: rotate(180deg);
+        }
+        
+        .sidebar.collapsed .sidebar-toggle:hover {
+            transform: rotate(180deg) scale(1.1);
+        }
+        
+        .logo {
+            text-align: center;
+            padding: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 30px;
+            transition: all var(--transition-speed) ease;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        
+        .sidebar.collapsed .logo {
+            padding: 20px 10px;
+            margin-bottom: 20px;
+        }
+        
+        .logo h1 {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all var(--transition-speed) ease;
+        }
+        
+        .sidebar.collapsed .logo h1 {
+            font-size: 1.2rem;
+            justify-content: center;
+        }
+        
+        .sidebar.collapsed .logo h1 span {
+            display: none;
+        }
+        
+        .logo span {
+            font-size: 0.8rem;
+            opacity: 0.8;
+            display: block;
+            margin-top: 5px;
+            transition: all var(--transition-speed) ease;
+        }
+        
+        .sidebar.collapsed .logo span {
+            display: none;
+        }
+        
+        .nav-menu {
+            list-style: none;
+            padding: 0 15px;
+            transition: all var(--transition-speed) ease;
+        }
+        
+        .sidebar.collapsed .nav-menu {
+            padding: 0 10px;
+        }
+        
+        .nav-item {
+            margin-bottom: 10px;
+            position: relative;
+        }
+        
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            transition: all var(--transition-speed);
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        
+        .sidebar.collapsed .nav-link {
+            padding: 15px;
+            justify-content: center;
+            gap: 0;
+        }
+        
+        .nav-link:hover, .nav-link.active {
+            background: rgba(255,255,255,0.15);
+            transform: translateX(5px);
+        }
+        
+        .sidebar.collapsed .nav-link:hover, 
+        .sidebar.collapsed .nav-link.active {
+            transform: translateX(0);
+        }
+        
+        .nav-link i {
+            font-size: 1.2rem;
+            width: 24px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        
+        .sidebar.collapsed .nav-link i {
+            font-size: 1.3rem;
+        }
+        
+        .nav-text {
+            transition: opacity var(--transition-speed) ease;
+            opacity: 1;
+        }
+        
+        .sidebar.collapsed .nav-text {
+            opacity: 0;
+            width: 0;
+            overflow: hidden;
+            position: absolute;
+        }
+        
+        .tooltip {
+            position: absolute;
+            left: 100%;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease;
+            z-index: 102;
+            margin-left: 10px;
+        }
+        
+        .tooltip::after {
+            content: '';
+            position: absolute;
+            right: 100%;
+            top: 50%;
+            transform: translateY(-50%);
+            border-width: 5px;
+            border-style: solid;
+            border-color: transparent rgba(0,0,0,0.8) transparent transparent;
+        }
+        
+        .sidebar.collapsed .nav-item:hover .tooltip {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            padding: 20px;
+            min-height: 100vh;
+            transition: margin-left var(--transition-speed) ease;
+            width: calc(100% - var(--sidebar-width));
+        }
+        
+        .sidebar.collapsed ~ .main-content {
+            margin-left: var(--sidebar-width-collapsed);
+            width: calc(100% - var(--sidebar-width-collapsed));
+        }
+        
+        .page-container {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+        
+        .page {
+            display: none;
+            animation: fadeIn 0.3s ease;
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .mobile-menu-btn {
+            display: none;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 101;
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .mobile-menu-btn:hover {
+            background: var(--secondary);
+            transform: scale(1.05);
+        }
+        
+        .mobile-menu-btn.active {
+            transform: rotate(90deg);
+        }
+        
+        .mobile-header {
+            display: none;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 15px 20px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 98;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .mobile-header h2 {
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        /* Media Queries */
+        @media (max-width: 992px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+                width: var(--sidebar-width);
+            }
+            
+            .sidebar.collapsed {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.collapsed.active {
+                transform: translateX(0);
+                width: var(--sidebar-width);
+            }
+            
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+                width: 100%;
+            }
+            
+            .sidebar.collapsed ~ .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+            
+            .mobile-menu-btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            
+            .mobile-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+            }
+            
+            .header {
+                margin-top: 70px;
+            }
+            
+            .sidebar-toggle {
+                display: none;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 0;
+                overflow-x: hidden;
+            }
+            
+            .app-wrapper {
+                overflow-x: hidden;
+            }
+            
+            .main-content {
+                padding: 15px;
+                width: 100%;
+                overflow-x: hidden;
+            }
+            
+            .header {
+                padding: 20px;
+                margin-top: 70px;
+                margin-bottom: 20px;
+                width: 100%;
+                max-width: 100%;
+                overflow-x: hidden;
+            }
+            
+            .form-section {
+                padding: 20px;
+                width: 100%;
+                max-width: 100%;
+                overflow-x: hidden;
+            }
+            
+            .dashboard-cards {
+                grid-template-columns: 1fr;
+                gap: 15px;
+                width: 100%;
+            }
+            
+            .mobile-menu-btn {
+                top: 15px;
+                right: 15px;
+                width: 45px;
+                height: 45px;
+                font-size: 1.3rem;
+            }
+            
+            .mobile-header {
+                padding: 12px 15px;
+            }
+            
+            .table-container {
+                padding: 15px;
+                margin-top: 10px;
+                width: 100%;
+                overflow-x: auto;
+            }
+            
+            .actions {
+                flex-direction: column;
+                width: 100%;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+            
+            .items-table, .rfq-table {
+                min-width: 100%;
+                font-size: 0.9rem;
+            }
+            
+            .form-group {
+                min-width: 100%;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .main-content {
+                padding: 10px;
+            }
+            
+            .header {
+                padding: 15px;
+                margin-top: 60px;
+            }
+            
+            .form-section {
+                padding: 15px;
+            }
+            
+            .card {
+                padding: 20px;
+            }
+            
+            .mobile-menu-btn {
+                top: 10px;
+                right: 10px;
+                width: 40px;
+                height: 40px;
+                font-size: 1.2rem;
+            }
+            
+            .search-box {
+                min-width: 100%;
+            }
+            
+            .table-header {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .btn-sm {
+                padding: 8px 12px;
+                font-size: 0.8rem;
+            }
+            
+            .items-table th,
+            .items-table td,
+            .rfq-table th,
+            .rfq-table td {
+                padding: 8px 5px;
+                font-size: 0.8rem;
+            }
+        }
+        
+        .header {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+        
+        .header h2 {
+            color: var(--dark);
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .header h2 i {
+            color: var(--primary);
+        }
+        
+        .dashboard-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+            width: 100%;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: transform 0.3s;
+            width: 100%;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+        
+        .card.total .card-icon { background: linear-gradient(135deg, #3a7bd5 0%, #00d2ff 100%); color: white; }
+        .card.pending .card-icon { background: linear-gradient(135deg, #f8961e 0%, #f9c74f 100%); color: white; }
+        .card.sent .card-icon { background: linear-gradient(135deg, #4cc9f0 0%, #4895ef 100%); color: white; }
+        .card.profit .card-icon { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white; }
+        .card.margin .card-icon { background: linear-gradient(135deg, #7209b7 0%, #560bad 100%); color: white; }
+        
+        .card h3 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+            color: var(--dark);
+        }
+        
+        .card p {
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+        
+        .form-section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            width: 100%;
+        }
+        
+        .form-section h3 {
+            color: var(--dark);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+        
+        .form-group {
+            flex: 1;
+            min-width: 250px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e1e1e1;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(58, 123, 213, 0.1);
+        }
+        
+        .items-section {
+            overflow-x: auto;
+            margin: 20px 0;
+            width: 100%;
+        }
+        
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            min-width: 1400px;
+        }
+        
+        .items-table th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 12px 10px;
+            text-align: left;
+            font-weight: 600;
+            white-space: nowrap;
+            font-size: 0.9rem;
+        }
+        
+        .items-table td {
+            padding: 10px;
+            border-bottom: 1px solid #e1e1e1;
+            background: white;
+        }
+        
+        .items-table tr:hover td {
+            background-color: #f8f9ff;
+        }
+        
+        .items-table input, .items-table textarea, .items-table select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .items-table input:focus, .items-table textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(58, 123, 213, 0.1);
+        }
+        
+        .currency-cell {
+            text-align: right;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .profit-cell {
+            text-align: right;
+            font-family: 'Courier New', monospace;
+            color: var(--profit);
+        }
+        
+        .margin-cell {
+            text-align: right;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(58, 123, 213, 0.3);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #f72585 0%, #b5179e 100%);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #f8961e 0%, #f9c74f 100%);
+            color: white;
+        }
+        
+        .btn-info {
+            background: linear-gradient(135deg, var(--info) 0%, #4895ef 100%);
+            color: white;
+        }
+        
+        .btn-customer {
+            background: linear-gradient(135deg, #7209b7 0%, #560bad 100%);
+            color: white;
+        }
+        
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+        
+        .form-controls, .actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+        
+        .table-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            margin-top: 20px;
+            width: 100%;
+        }
+        
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+            width: 100%;
+        }
+        
+        .search-box {
+            flex: 1;
+            min-width: 200px;
+            position: relative;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 12px 15px 12px 45px;
+            border: 2px solid #e1e1e1;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        
+        .search-box i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gray);
+        }
+        
+        .table-responsive {
+            overflow-x: auto;
+            width: 100%;
+        }
+        
+        .rfq-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            min-width: 700px;
+        }
+        
+        .rfq-table th {
+            background: #f8f9fa;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--dark);
+            border-bottom: 2px solid #e1e1e1;
+            white-space: nowrap;
+        }
+        
+        .rfq-table td {
+            padding: 15px;
+            border-bottom: 1px solid #e1e1e1;
+        }
+        
+        .rfq-table tr:hover {
+            background-color: #f8f9ff;
+        }
+        
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+        
+        .status-draft { background: #e3f2fd; color: #1976d2; }
+        .status-pending { background: #fff3e0; color: #f57c00; }
+        .status-sent { background: #e8f5e9; color: #388e3c; }
+        .status-accepted { background: #c8e6c9; color: #2e7d32; }
+        .status-rejected { background: #ffebee; color: #d32f2f; }
+        
+        .margin-indicator {
+            width: 80px;
+            height: 6px;
+            background: #e1e1e1;
+            border-radius: 3px;
+            margin-top: 5px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .margin-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--danger) 0%, var(--warning) 50%, var(--profit) 100%);
+            border-radius: 3px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+            width: 100%;
+        }
+        
+        .pagination-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .page-size-selector select {
+            padding: 8px 15px;
+            border: 2px solid #e1e1e1;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        
+        .page-numbers {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        
+        .page-btn {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #e1e1e1;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .page-btn:hover, .page-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            max-width: 900px;
+            width: 100%;
+            max-height: 95vh;
+            overflow-y: auto;
+            animation: modalSlideIn 0.3s ease;
+        }
+        
+        @keyframes modalSlideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 15px 15px 0 0;
+        }
+        
+        .modal-header h3 {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .close-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .close-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: rotate(90deg);
+        }
+        
+        /* Image Preview Styles */
+        .image-preview-container {
+            margin-top: 10px;
+        }
+        
+        .image-preview {
+            max-width: 100px;
+            max-height: 100px;
+            border-radius: 8px;
+            border: 2px solid #e1e1e1;
+            display: none;
+        }
+        
+        .image-preview.show {
+            display: block;
+        }
+        
+        .image-preview.error {
+            border-color: #f72585;
+        }
+        
+        .image-url-input {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .image-url-input input {
+            flex: 1;
+        }
+        
+        /* Print Container */
+        .print-container {
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            color: #000;
+            background: white !important;
+        }
+        
+        /* Style khusus untuk print */
+        @media print {
+            body * {
+                visibility: hidden;
+                background: white !important;
+                color: black !important;
+            }
+            
+            #printSection, #printSection * {
+                visibility: visible;
+                background: white !important;
+                color: black !important;
+                box-shadow: none !important;
+                text-shadow: none !important;
+            }
+            
+            #printSection {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                padding: 20px;
+                margin: 0;
+                background: white !important;
+            }
+            
+            .no-print {
+                display: none !important;
+            }
+            
+            /* Hapus semua background warna untuk hemat tinta */
+            table, th, td {
+                border: 1px solid #000 !important;
+                background: white !important;
+                color: black !important;
+            }
+            
+            th {
+                background-color: #f0f0f0 !important;
+                font-weight: bold;
+            }
+            
+            /* Hilangkan semua gradient dan warna */
+            .modal-header, .btn, .card, .sidebar, .header, .form-section {
+                background: white !important;
+                color: black !important;
+                box-shadow: none !important;
+            }
+        }
+        
+        /* Tabel untuk cetakan */
+        .print-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 11px;
+            background: white !important;
+        }
+        
+        .print-table th {
+            background-color: #f0f0f0 !important;
+            border: 1px solid #000;
+            padding: 6px;
+            text-align: center;
+            font-weight: bold;
+            color: black !important;
+        }
+        
+        .print-table td {
+            border: 1px solid #000;
+            padding: 6px;
+            text-align: left;
+            color: black !important;
+        }
+        
+        .print-table .text-right {
+            text-align: right;
+        }
+        
+        .print-table .text-center {
+            text-align: center;
+        }
+        
+        /* Total table untuk cetakan */
+        .total-table {
+            width: 300px;
+            border-collapse: collapse;
+            margin-left: auto;
+            margin-top: 10px;
+            font-size: 11px;
+            background: white !important;
+        }
+        
+        .total-table td {
+            padding: 4px 8px;
+            border: 1px solid #000;
+            color: black !important;
+        }
+        
+        .total-table .total-label {
+            font-weight: bold;
+            background-color: #f0f0f0 !important;
+        }
+        
+        .total-table .total-value {
+            text-align: right;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+        }
+        
+        /* Signature section untuk cetakan */
+        .signature-section {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 50px;
+            text-align: center;
+        }
+        
+        .signature-box {
+            width: 200px;
+        }
+        
+        .signature-line {
+            border-top: 1px solid #000;
+            margin-top: 60px;
+            padding-top: 5px;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            background: var(--success);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transform: translateX(150%);
+            transition: transform 0.3s;
+            z-index: 1001;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.error {
+            background: var(--danger);
+        }
+        
+        .notification.warning {
+            background: var(--warning);
+        }
+        
+        /* Image in table cell */
+        .item-image-cell {
+            text-align: center;
+        }
+        
+        .item-image-preview {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+        
+        /* Hidden print section */
+        #printSection {
+            display: none;
+        }
+        
+        @media print {
+            #printSection {
+                display: block;
+            }
+        }
+        
+        /* Summary Cards */
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .summary-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+            border-left: 4px solid var(--primary);
+        }
+        
+        .summary-card h4 {
+            font-size: 0.9rem;
+            color: var(--gray);
+            margin-bottom: 5px;
+        }
+        
+        .summary-card .value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--dark);
+        }
+        
+        .summary-card.profit {
+            border-left-color: var(--profit);
+        }
+        
+        .summary-card.margin {
+            border-left-color: var(--info);
+        }
+        
+        .summary-card.quantity {
+            border-left-color: var(--warning);
+        }
+        
+        .summary-card.total {
+            border-left-color: var(--success);
+        }
+        
+        /* Profit Analysis Section */
+        .profit-analysis {
+            background: linear-gradient(135deg, #f8f9ff 0%, #e3f2fd 100%);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .profit-analysis h4 {
+            color: var(--dark);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .profit-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+        
+        .profit-stat {
+            text-align: center;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        }
+        
+        .profit-stat .label {
+            font-size: 0.8rem;
+            color: var(--gray);
+            margin-bottom: 5px;
+        }
+        
+        .profit-stat .value {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .profit-stat .value.profit {
+            color: var(--profit);
+        }
+        
+        .profit-stat .value.loss {
+            color: var(--danger);
+        }
+        
+        /* Print Mode Selector */
+        .print-mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .print-mode-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e1e1e1;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s;
+        }
+        
+        .print-mode-btn:hover {
+            border-color: var(--primary);
+            background: #f8f9ff;
+        }
+        
+        .print-mode-btn.active {
+            border-color: var(--primary);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+        }
+        
+        .print-mode-btn i {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+        
+        .print-mode-btn .mode-name {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        
+        .print-mode-btn .mode-desc {
+            font-size: 0.7rem;
+            opacity: 0.8;
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <button class="mobile-menu-btn" id="mobileMenuBtn">
+        <i class="fas fa-bars"></i>
+    </button>
+    
+    <div class="mobile-header" id="mobileHeader">
+        <h2><i class="fas fa-file-quote"></i> RFQ System</h2>
+        <div class="date-info" id="mobileDate"></div>
+    </div>
+    
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    
+    <div class="app-wrapper">
+        <nav class="sidebar" id="sidebar">
+            <button class="sidebar-toggle" id="sidebarToggle">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            
+            <div class="logo">
+                <h1>
+                    <i class="fas fa-file-quote"></i>
+                    <span>RFQ System</span>
+                </h1>
+                <span>Dual Mode: Internal & Customer</span>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="#dashboard" class="nav-link active" data-page="dashboard">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span class="nav-text">Dashboard</span>
+                        <div class="tooltip">Dashboard</div>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#buat-rfq" class="nav-link" data-page="buat-rfq">
+                        <i class="fas fa-plus-circle"></i>
+                        <span class="nav-text">Buat RFQ Baru</span>
+                        <div class="tooltip">Buat RFQ Baru</div>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#daftar-rfq" class="nav-link" data-page="daftar-rfq">
+                        <i class="fas fa-list"></i>
+                        <span class="nav-text">Daftar RFQ</span>
+                        <div class="tooltip">Daftar RFQ</div>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#analisis" class="nav-link" data-page="analisis">
+                        <i class="fas fa-chart-line"></i>
+                        <span class="nav-text">Analisis Profit</span>
+                        <div class="tooltip">Analisis Profit</div>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        
+        <main class="main-content">
+            <div class="page-container">
+                <!-- Dashboard Page -->
+                <div class="page active" id="dashboard">
+                    <div class="header">
+                        <h2><i class="fas fa-tachometer-alt"></i> Dashboard RFQ</h2>
+                        <div class="date-info">
+                            <i class="fas fa-calendar"></i> <span id="currentDate"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="dashboard-cards">
+                        <div class="card total">
+                            <div class="card-icon">
+                                <i class="fas fa-file-invoice"></i>
+                            </div>
+                            <h3 id="totalRFQ">0</h3>
+                            <p>Total RFQ</p>
+                        </div>
+                        <div class="card pending">
+                            <div class="card-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <h3 id="pendingRFQ">0</h3>
+                            <p>RFQ Pending</p>
+                        </div>
+                        <div class="card profit">
+                            <div class="card-icon">
+                                <i class="fas fa-money-bill-wave"></i>
+                            </div>
+                            <h3 class="currency" id="totalProfit">Rp 0</h3>
+                            <p>Total Profit</p>
+                        </div>
+                        <div class="card margin">
+                            <div class="card-icon">
+                                <i class="fas fa-percentage"></i>
+                            </div>
+                            <h3 id="avgMargin">0%</h3>
+                            <p>Rata-rata Margin</p>
+                        </div>
+                    </div>
+                    
+                    <div class="table-container">
+                        <div class="table-header">
+                            <h3><i class="fas fa-history"></i> RFQ Terbaru</h3>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="rfq-table" id="recentRFQs">
+                                <thead>
+                                    <tr>
+                                        <th>No RFQ</th>
+                                        <th>Customer</th>
+                                        <th>Tanggal</th>
+                                        <th>Total</th>
+                                        <th>Status</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Buat RFQ Page -->
+                <div class="page" id="buat-rfq">
+                    <div class="header">
+                        <h2><i class="fas fa-plus-circle"></i> Buat Penawaran Harga Baru</h2>
+                    </div>
+                    
+                    <div class="form-section">
+                        <h3><i class="fas fa-building"></i> Informasi Perusahaan & RFQ</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="companyName">Nama Perusahaan</label>
+                                <input type="text" id="companyName" value="PT. GRAND MITRA BANGUNAN">
+                            </div>
+                            <div class="form-group">
+                                <label for="companyAddress">Alamat Perusahaan</label>
+                                <textarea id="companyAddress">THAMRIN CENTRE AVENUE NO. 18, JALAN MH THAMRIN KEL. KOSAMBI BARUT, KEC. KOSAMBI TANGERANG - BANTEN, TELP 021-39727272</textarea>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="rfqNumber">Nomor RFQ <small>(Format: RFQ.YYMMDD.XXX)</small></label>
+                                <div style="display: flex; gap: 10px;">
+                                    <input type="text" id="rfqNumber" style="flex: 1;">
+                                    <button type="button" class="btn btn-sm btn-success" id="generateRFQBtn">
+                                        <i class="fas fa-sync-alt"></i> Auto Generate
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="rfqDate">Tanggal RFQ</label>
+                                <input type="date" id="rfqDate">
+                            </div>
+                            <div class="form-group">
+                                <label for="rfqStatus">Status RFQ</label>
+                                <select id="rfqStatus">
+                                    <option value="draft">Draft</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="sent">Terkirim</option>
+                                    <option value="accepted">Diterima</option>
+                                    <option value="rejected">Ditolak</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-section">
+                        <h3><i class="fas fa-user-tie"></i> Informasi Customer</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="customerName">Nama Customer</label>
+                                <input type="text" id="customerName" placeholder="Contoh: PT. ANUGERAH JAYA">
+                            </div>
+                            <div class="form-group">
+                                <label for="customerAddress">Alamat Customer</label>
+                                <input type="text" id="customerAddress" placeholder="Contoh: Jl. Sudirman No. 123">
+                            </div>
+                            <div class="form-group">
+                                <label for="customerPhone">Telepon Customer</label>
+                                <input type="text" id="customerPhone" placeholder="Contoh: 021-12345678">
+                            </div>
+                            <div class="form-group">
+                                <label for="customerEmail">Email Customer</label>
+                                <input type="email" id="customerEmail" placeholder="Contoh: customer@email.com">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-section">
+                        <h3><i class="fas fa-boxes"></i> Daftar Barang</h3>
+                        <div class="items-section">
+                            <table class="items-table">
+                                <thead>
+                                    <tr>
+                                        <th width="3%">NO</th>
+                                        <th width="10%">GAMBAR</th>
+                                        <th width="22%">DESKRIPSI</th>
+                                        <th width="10%">KETERANGAN</th>
+                                        <th width="8%">QTY</th>
+                                        <th width="8%">SATUAN</th>
+                                        <th width="10%">HARGA JUAL</th>
+                                        <th width="8%">MODAL</th>
+                                        <th width="5%">DISC %</th>
+                                        <th width="10%">HARGA NETT</th>
+                                        <th width="8%">PROFIT</th>
+                                        <th width="5%">GM %</th>
+                                        <th width="8%">TOTAL</th>
+                                        <th width="5%">AKSI</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="itemsBody">
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="form-controls">
+                            <button type="button" class="btn btn-success" id="addItemBtn">
+                                <i class="fas fa-plus-circle"></i> Tambah Barang
+                            </button>
+                            <button type="button" class="btn btn-info" id="addSampleItemBtn">
+                                <i class="fas fa-vial"></i> Tambah Contoh
+                            </button>
+                            <button type="button" class="btn btn-warning" id="clearItemsBtn">
+                                <i class="fas fa-trash-alt"></i> Hapus Semua
+                            </button>
+                        </div>
+                        
+                        <!-- Profit Analysis Summary -->
+                        <div class="profit-analysis">
+                            <h4><i class="fas fa-chart-pie"></i> Analisis Profit (Internal)</h4>
+                            <div class="profit-stats">
+                                <div class="profit-stat">
+                                    <div class="label">Total Quantity</div>
+                                    <div class="value" id="totalQuantity">0</div>
+                                </div>
+                                <div class="profit-stat">
+                                    <div class="label">Total Modal</div>
+                                    <div class="value" id="totalModal">Rp 0</div>
+                                </div>
+                                <div class="profit-stat">
+                                    <div class="label">Total Jual</div>
+                                    <div class="value" id="totalJual">Rp 0</div>
+                                </div>
+                                <div class="profit-stat">
+                                    <div class="label">Total Profit</div>
+                                    <div class="value profit" id="totalProfitAnalysis">Rp 0</div>
+                                </div>
+                                <div class="profit-stat">
+                                    <div class="label">Rata-rata Margin</div>
+                                    <div class="value" id="averageMargin">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-section">
+                        <h3><i class="fas fa-calculator"></i> Ringkasan Keuangan</h3>
+                        <div class="form-row">
+                            <div class="form-group" style="max-width: 400px; margin-left: auto;">
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                                    <span>Sub Total:</span>
+                                    <span id="subTotalDisplay" class="currency">Rp 0</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                                    <span>Total Diskon:</span>
+                                    <span id="totalDiscountDisplay" class="currency">Rp 0</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: bold; color: var(--profit);">
+                                    <span>Total Profit (Internal):</span>
+                                    <span id="totalProfitDisplay" class="currency">Rp 0</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                                    <span>PPN (11%):</span>
+                                    <span id="ppnDisplay" class="currency">Rp 0</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: bold; font-size: 16px; border-top: 2px solid #ddd; padding-top: 10px;">
+                                    <span>Grand Total:</span>
+                                    <span id="grandTotalDisplay" class="currency">Rp 0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-section">
+                        <h3><i class="fas fa-sticky-note"></i> Keterangan & Informasi Tambahan</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="notes">Keterangan</label>
+                                <textarea id="notes">Penawaran harga ini berlaku selama 30 hari. Pengiriman barang sesuai kesepakatan.</textarea>
+                            </div>
+                            <div class="form-row" style="flex: 1; gap: 20px;">
+                                <div class="form-group">
+                                    <label for="validUntil">Berlaku Sampai</label>
+                                    <input type="date" id="validUntil">
+                                </div>
+                                <div class="form-group">
+                                    <label for="paymentTerms">Syarat Pembayaran</label>
+                                    <select id="paymentTerms">
+                                        <option value="NET 30">NET 30</option>
+                                        <option value="NET 45">NET 45</option>
+                                        <option value="NET 60">NET 60</option>
+                                        <option value="CASH">CASH</option>
+                                        <option value="DP 50%">DP 50%</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="entryBy">Entry Oleh</label>
+                                    <input type="text" id="entryBy" value="ADAM">
+                                </div>
+                                <div class="form-group">
+                                    <label for="approvedBy">Menyetujui</label>
+                                    <input type="text" id="approvedBy" value="SOFYAN">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="actions">
+                        <button type="button" class="btn btn-info" id="previewBtn">
+                            <i class="fas fa-eye"></i> Preview RFQ
+                        </button>
+                        <button type="button" class="btn btn-warning" id="resetBtn">
+                            <i class="fas fa-redo"></i> Reset Form
+                        </button>
+                        <button type="button" class="btn btn-success" id="saveBtn">
+                            <i class="fas fa-save"></i> Simpan RFQ
+                        </button>
+                        <button type="button" class="btn btn-primary" id="saveDraftBtn">
+                            <i class="fas fa-file-download"></i> Simpan Draft
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Daftar RFQ Page -->
+                <div class="page" id="daftar-rfq">
+                    <div class="header">
+                        <h2><i class="fas fa-list"></i> Daftar Penawaran Harga</h2>
+                    </div>
+                    
+                    <div class="table-container">
+                        <div class="table-header">
+                            <div class="search-box">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="searchRFQ" placeholder="Cari berdasarkan No RFQ, Customer, atau Status...">
+                            </div>
+                            <div class="filter-controls">
+                                <select id="statusFilter" style="padding: 10px; border-radius: 10px; border: 2px solid #e1e1e1;">
+                                    <option value="">Semua Status</option>
+                                    <option value="draft">Draft</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="sent">Terkirim</option>
+                                    <option value="accepted">Diterima</option>
+                                    <option value="rejected">Ditolak</option>
+                                </select>
+                                <button class="btn btn-sm btn-warning" id="resetFiltersBtn">
+                                    <i class="fas fa-redo"></i> Reset
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="rfq-table" id="rfqListTable">
+                                <thead>
+                                    <tr>
+                                        <th>No RFQ</th>
+                                        <th>Customer</th>
+                                        <th>Tanggal</th>
+                                        <th>Jumlah Item</th>
+                                        <th>Total</th>
+                                        <th>Status</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="pagination">
+                            <div class="page-size-selector">
+                                <span>Show:</span>
+                                <select id="pageSize">
+                                    <option value="5">5</option>
+                                    <option value="10" selected>10</option>
+                                    <option value="20">20</option>
+                                    <option value="50">50</option>
+                                    <option value="all">All</option>
+                                </select>
+                            </div>
+                            
+                            <div class="pagination-controls">
+                                <button class="btn btn-sm" id="prevPageBtn">
+                                    <i class="fas fa-chevron-left"></i> Previous
+                                </button>
+                                
+                                <div class="page-numbers" id="pageNumbers">
+                                </div>
+                                
+                                <button class="btn btn-sm" id="nextPageBtn">
+                                    Next <i class="fas fa-chevron-right"></i>
+                                </button>
+                            </div>
+                            
+                            <div class="page-info">
+                                Showing <span id="startRow">1</span>-<span id="endRow">10</span> of <span id="totalRows">0</span> items
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Analisis Profit Page -->
+                <div class="page" id="analisis">
+                    <div class="header">
+                        <h2><i class="fas fa-chart-line"></i> Analisis Profit & Margin</h2>
+                        <div class="date-range">
+                            <select id="analysisPeriod" style="padding: 10px; border-radius: 10px; border: 2px solid #e1e1e1;">
+                                <option value="all">Semua Periode</option>
+                                <option value="today">Hari Ini</option>
+                                <option value="week">Minggu Ini</option>
+                                <option value="month">Bulan Ini</option>
+                                <option value="quarter">Kuartal Ini</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="summary-cards">
+                        <div class="summary-card total">
+                            <h4>Total RFQ</h4>
+                            <div class="value" id="analysisTotalRFQ">0</div>
+                        </div>
+                        <div class="summary-card profit">
+                            <h4>Total Profit</h4>
+                            <div class="value" id="analysisTotalProfit">Rp 0</div>
+                        </div>
+                        <div class="summary-card margin">
+                            <h4>Rata-rata Margin</h4>
+                            <div class="value" id="analysisAvgMargin">0%</div>
+                        </div>
+                        <div class="summary-card quantity">
+                            <h4>Total Item Terjual</h4>
+                            <div class="value" id="analysisTotalItems">0</div>
+                        </div>
+                    </div>
+                    
+                    <div class="table-container">
+                        <div class="table-header">
+                            <h3><i class="fas fa-chart-bar"></i> Top 10 RFQ dengan Profit Tertinggi</h3>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="rfq-table" id="topProfitRFQs">
+                                <thead>
+                                    <tr>
+                                        <th>No RFQ</th>
+                                        <th>Customer</th>
+                                        <th>Tanggal</th>
+                                        <th>Total Belanja</th>
+                                        <th>Profit</th>
+                                        <th>Margin</th>
+                                        <th>Status</th>
+                                        <th>Detail</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="table-container">
+                        <div class="table-header">
+                            <h3><i class="fas fa-exclamation-triangle"></i> RFQ dengan Margin Rendah (< 10%)</h3>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="rfq-table" id="lowMarginRFQs">
+                                <thead>
+                                    <tr>
+                                        <th>No RFQ</th>
+                                        <th>Customer</th>
+                                        <th>Tanggal</th>
+                                        <th>Total Belanja</th>
+                                        <th>Profit</th>
+                                        <th>Margin</th>
+                                        <th>Status</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Print Modal dengan DUAL MODE -->
+    <div class="modal" id="printModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-print"></i> Preview Penawaran Harga</h3>
+                <button class="close-btn" id="closePrintModalBtn">&times;</button>
+            </div>
+            
+            <!-- Mode Selector -->
+            <div class="print-mode-selector" id="printModeSelector">
+                <div class="print-mode-btn active" data-mode="customer">
+                    <i class="fas fa-user-tie"></i>
+                    <div class="mode-name">Untuk Customer</div>
+                    <div class="mode-desc">Tanpa modal & profit</div>
+                </div>
+                <div class="print-mode-btn" data-mode="internal">
+                    <i class="fas fa-chart-line"></i>
+                    <div class="mode-name">Internal/Merchandiser</div>
+                    <div class="mode-desc">Dengan analisis profit</div>
+                </div>
+            </div>
+            
+            <div class="print-container" id="printContainer">
+                <!-- Print content will be inserted here -->
+            </div>
+            <div class="modal-actions" style="padding: 20px; text-align: right; border-top: 1px solid #e1e1e1;">
+                <button class="btn btn-warning" id="closePrintModalBtn2">
+                    <i class="fas fa-times"></i> Tutup
+                </button>
+                <button class="btn btn-customer" id="printCustomerBtn">
+                    <i class="fas fa-print"></i> Cetak untuk Customer
+                </button>
+                <button class="btn btn-info" id="printInternalBtn">
+                    <i class="fas fa-print"></i> Cetak Internal
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal untuk input URL gambar (Mobile Friendly) -->
+    <div class="image-url-modal" id="imageUrlModal">
+        <div class="modal-image-url-content">
+            <div class="modal-image-url-header">
+                <h3><i class="fas fa-link"></i> URL Gambar</h3>
+                <button class="close-btn" id="closeImageUrlModalBtn">&times;</button>
+            </div>
+            
+            <div class="modal-image-url-body">
+                <input type="text" 
+                       id="modalImageUrl" 
+                       class="modal-image-input" 
+                       placeholder="Tempel URL gambar di sini (contoh: https://example.com/image.jpg)">
+                
+                <div id="modalPreviewContainer" style="text-align: center;">
+                    <img id="modalImagePreview" 
+                         class="modal-image-preview" 
+                         src="" 
+                         alt="Preview Gambar">
+                    <p id="modalPreviewText" style="font-size: 12px; color: #666; margin-top: 5px;">
+                        Preview akan muncul setelah memasukkan URL
+                    </p>
+                </div>
+                
+                <div class="modal-image-url-actions">
+                    <button class="modal-cancel-btn" id="cancelImageUrlBtn">
+                        <i class="fas fa-times"></i> Batal
+                    </button>
+                    <button class="modal-save-btn" id="saveImageUrlBtn">
+                        <i class="fas fa-check"></i> Simpan URL
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Hidden div untuk print -->
+    <div id="printSection" style="display: none;"></div>
+    
+    <!-- Notification -->
+    <div class="notification" id="notification"></div>
+    
+    <script>
+        // ==============================
+        // SIDEBAR TOGGLE FUNCTIONALITY
+        // ==============================
+        
+        function setupSidebarToggle() {
+            const sidebar = document.getElementById('sidebar');
+            const sidebarToggle = document.getElementById('sidebarToggle');
+            const sidebarOverlay = document.getElementById('sidebarOverlay');
+            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+            
+            // Check saved state in localStorage
+            const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+            if (isCollapsed && window.innerWidth > 992) {
+                sidebar.classList.add('collapsed');
+            }
+            
+            function toggleSidebar() {
+                if (window.innerWidth <= 992) {
+                    sidebar.classList.toggle('active');
+                    sidebarOverlay.classList.toggle('active');
+                    mobileMenuBtn.classList.toggle('active');
+                    document.body.style.overflow = sidebar.classList.contains('active') ? 'hidden' : '';
+                    
+                    const icon = mobileMenuBtn.querySelector('i');
+                    if (sidebar.classList.contains('active')) {
+                        icon.className = 'fas fa-times';
+                    } else {
+                        icon.className = 'fas fa-bars';
+                    }
+                } else {
+                    sidebar.classList.toggle('collapsed');
+                    const isNowCollapsed = sidebar.classList.contains('collapsed');
+                    localStorage.setItem('sidebarCollapsed', isNowCollapsed);
+                    
+                    // Update toggle icon
+                    const toggleIcon = sidebarToggle.querySelector('i');
+                    if (isNowCollapsed) {
+                        toggleIcon.className = 'fas fa-chevron-right';
+                    } else {
+                        toggleIcon.className = 'fas fa-chevron-left';
+                    }
+                }
+            }
+            
+            sidebarToggle.addEventListener('click', toggleSidebar);
+            
+            // Close sidebar when clicking overlay
+            sidebarOverlay.addEventListener('click', () => {
+                if (window.innerWidth <= 992) {
+                    toggleSidebar();
+                }
+            });
+            
+            // Handle window resize
+            window.addEventListener('resize', function() {
+                if (window.innerWidth > 992) {
+                    // On desktop, ensure overlay is hidden
+                    sidebarOverlay.classList.remove('active');
+                    sidebar.classList.remove('active');
+                    mobileMenuBtn.classList.remove('active');
+                    const icon = mobileMenuBtn.querySelector('i');
+                    icon.className = 'fas fa-bars';
+                    document.body.style.overflow = '';
+                    
+                    // Restore collapsed state
+                    const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+                    if (isCollapsed) {
+                        sidebar.classList.add('collapsed');
+                        sidebarToggle.querySelector('i').className = 'fas fa-chevron-right';
+                    } else {
+                        sidebar.classList.remove('collapsed');
+                        sidebarToggle.querySelector('i').className = 'fas fa-chevron-left';
+                    }
+                } else {
+                    // On mobile, ensure collapsed state is removed
+                    sidebar.classList.remove('collapsed');
+                    sidebarToggle.querySelector('i').className = 'fas fa-chevron-left';
+                }
+            });
+            
+            // Initialize toggle icon based on state
+            const toggleIcon = sidebarToggle.querySelector('i');
+            if (sidebar.classList.contains('collapsed')) {
+                toggleIcon.className = 'fas fa-chevron-right';
+            } else {
+                toggleIcon.className = 'fas fa-chevron-left';
+            }
+        }
+        
+        // ==============================
+        // MOBILE MENU IMPROVEMENTS
+        // ==============================
+        
+        function setupMobileMenu() {
+            const sidebar = document.getElementById('sidebar');
+            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+            const sidebarOverlay = document.getElementById('sidebarOverlay');
+            const navLinks = document.querySelectorAll('.nav-link');
+            
+            function toggleMobileSidebar() {
+                sidebar.classList.toggle('active');
+                sidebarOverlay.classList.toggle('active');
+                mobileMenuBtn.classList.toggle('active');
+                document.body.style.overflow = sidebar.classList.contains('active') ? 'hidden' : '';
+                
+                const icon = mobileMenuBtn.querySelector('i');
+                if (sidebar.classList.contains('active')) {
+                    icon.className = 'fas fa-times';
+                } else {
+                    icon.className = 'fas fa-bars';
+                }
+            }
+            
+            mobileMenuBtn.addEventListener('click', toggleMobileSidebar);
+            
+            navLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    if (window.innerWidth <= 992) {
+                        toggleMobileSidebar();
+                    }
+                });
+            });
+            
+            document.addEventListener('click', (e) => {
+                if (window.innerWidth <= 992 && 
+                    sidebar.classList.contains('active') &&
+                    !sidebar.contains(e.target) &&
+                    e.target !== mobileMenuBtn &&
+                    !mobileMenuBtn.contains(e.target)) {
+                    toggleMobileSidebar();
+                }
+            });
+            
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && sidebar.classList.contains('active')) {
+                    toggleMobileSidebar();
+                }
+            });
+            
+            updateMobileDate();
+        }
+        
+        function updateMobileDate() {
+            const mobileDate = document.getElementById('mobileDate');
+            const currentDate = new Date().toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric'
+            });
+            if (mobileDate) {
+                mobileDate.textContent = currentDate;
+            }
+            
+            const currentDateElement = document.getElementById('currentDate');
+            if (currentDateElement) {
+                currentDateElement.textContent = currentDate;
+            }
+        }
+        
+        function updateMobileHeader(pageId) {
+            const mobileHeader = document.getElementById('mobileHeader');
+            const pageTitles = {
+                'dashboard': 'Dashboard',
+                'buat-rfq': 'Buat RFQ Baru',
+                'daftar-rfq': 'Daftar RFQ',
+                'analisis': 'Analisis Profit'
+            };
+            
+            if (mobileHeader) {
+                const title = pageTitles[pageId] || 'RFQ System';
+                mobileHeader.querySelector('h2').innerHTML = `<i class="fas fa-file-quote"></i> ${title}`;
+            }
+        }
+        
+        // ==============================
+        // NAVIGATION
+        // ==============================
+        
+        function setupNavigation() {
+            const navLinks = document.querySelectorAll('.nav-link');
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const pageId = link.getAttribute('data-page');
+                    showPage(pageId);
+                    
+                    navLinks.forEach(l => l.classList.remove('active'));
+                    link.classList.add('active');
+                    
+                    updateMobileHeader(pageId);
+                });
+            });
+            
+            showPage('dashboard');
+            updateMobileHeader('dashboard');
+        }
+        
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            const activePage = document.getElementById(pageId);
+            if (activePage) {
+                activePage.classList.add('active');
+            }
+            
+            updateMobileHeader(pageId);
+            
+            if (pageId === 'dashboard') {
+                updateDashboard();
+            } else if (pageId === 'daftar-rfq') {
+                loadRFQList();
+            } else if (pageId === 'buat-rfq') {
+                updateTotals();
+                updateProfitAnalysis();
+            } else if (pageId === 'analisis') {
+                loadProfitAnalysis();
+            }
+        }
+        
+        // ==============================
+        // DATA MANAGEMENT
+        // ==============================
+        
+        let rfqData = [];
+        let currentPage = 1;
+        let pageSize = 10;
+        let totalPages = 1;
+        let currentEditId = null;
+        let rfqCounter = 1;
+        let itemCount = 0;
+        let currentPrintMode = 'customer';
+        let currentSortColumn = 'rfqNumber';
+        let currentSortDirection = 'desc';
+        let currentImageRow = null;
+        
+        function initData() {
+            const savedData = localStorage.getItem('rfqData');
+            if (savedData) {
+                try {
+                    rfqData = JSON.parse(savedData);
+                    // Cari nomor RFQ terakhir untuk counter
+                    if (rfqData.length > 0) {
+                        const lastRFQ = rfqData[rfqData.length - 1];
+                        if (lastRFQ.rfqNumber) {
+                            const parts = lastRFQ.rfqNumber.split('.');
+                            if (parts.length === 3) {
+                                const lastNum = parseInt(parts[2]) || 0;
+                                rfqCounter = lastNum + 1;
+                            }
+                        }
+                    }
+                } catch (e) {
+                    console.error('Error parsing saved data:', e);
+                    rfqData = [];
+                }
+            }
+            
+            const today = new Date().toISOString().split('T')[0];
+            const validUntil = new Date();
+            validUntil.setDate(validUntil.getDate() + 30);
+            
+            document.getElementById('rfqDate').value = today;
+            document.getElementById('validUntil').value = validUntil.toISOString().split('T')[0];
+            
+            generateRFQNumber();
+            
+            addItemRow();
+            
+            updateDashboard();
+            updateTotals();
+            updateProfitAnalysis();
+            updateMobileDate();
+            
+            // Setup print mode selector
+            setupPrintModeSelector();
+        }
+        
+        function updateDashboard() {
+            const totalRFQ = rfqData.length;
+            const pendingRFQ = rfqData.filter(rfq => rfq.status === 'pending').length;
+            
+            // Hitung total profit dan margin
+            let totalProfit = 0;
+            let totalMargin = 0;
+            let rfqWithProfit = 0;
+            
+            rfqData.forEach(rfq => {
+                if (rfq.totalProfit > 0) {
+                    totalProfit += rfq.totalProfit;
+                    totalMargin += rfq.averageMargin || 0;
+                    rfqWithProfit++;
+                }
+            });
+            
+            const avgMargin = rfqWithProfit > 0 ? (totalMargin / rfqWithProfit) : 0;
+            
+            document.getElementById('totalRFQ').textContent = totalRFQ;
+            document.getElementById('pendingRFQ').textContent = pendingRFQ;
+            document.getElementById('totalProfit').textContent = formatCurrencyDisplay(totalProfit);
+            document.getElementById('avgMargin').textContent = avgMargin.toFixed(1) + '%';
+            
+            loadRecentRFQs();
+        }
+        
+        function loadRecentRFQs() {
+            const tbody = document.querySelector('#recentRFQs tbody');
+            
+            if (!tbody) return;
+            
+            tbody.innerHTML = '';
+            
+            const recentRFQs = [...rfqData]
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .slice(0, 5);
+            
+            recentRFQs.forEach(rfq => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${rfq.rfqNumber || '-'}</td>
+                    <td>${rfq.customerName || '-'}</td>
+                    <td>${formatDate(rfq.date)}</td>
+                    <td class="currency-cell">${formatCurrencyDisplay(rfq.grandTotal || 0)}</td>
+                    <td><span class="status-badge status-${rfq.status}">${getStatusText(rfq.status)}</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-sm btn-primary" onclick="viewRFQ('${rfq.id}', 'customer')">
+                                <i class="fas fa-user-tie"></i>
+                            </button>
+                            <button class="btn btn-sm btn-info" onclick="viewRFQ('${rfq.id}', 'internal')">
+                                <i class="fas fa-chart-line"></i>
+                            </button>
+                            <button class="btn btn-sm btn-warning" onclick="editRFQ('${rfq.id}')">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        // ==============================
+        // RFQ FORM FUNCTIONS - PERBAIKAN
+        // ==============================
+        
+        function generateRFQNumber() {
+            const now = new Date();
+            const year = now.getFullYear().toString().slice(-2);
+            const month = (now.getMonth() + 1).toString().padStart(2, '0');
+            const day = now.getDate().toString().padStart(2, '0');
+            
+            const counter = rfqCounter.toString().padStart(3, '0');
+            const rfqNumber = `RFQ.${year}${month}${day}.${counter}`;
+            const rfqNumberInput = document.getElementById('rfqNumber');
+            if (rfqNumberInput) {
+                rfqNumberInput.value = rfqNumber;
+            }
+        }
+        
+        function addItemRow(item = null) {
+            const tbody = document.getElementById('itemsBody');
+            if (!tbody) return;
+            
+            itemCount++;
+            
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${itemCount}</td>
+                <td class="item-image-cell">
+                    <div class="image-url-input">
+                        <input type="text" 
+                               class="item-image-url" 
+                               value="${item ? item.imageUrl : ''}" 
+                               placeholder="URL gambar"
+                               onfocus="this.select()"
+                               readonly
+                               style="background: #f5f5f5;">
+                        <div style="display: flex; gap: 5px; margin-top: 5px;">
+                            <button type="button" 
+                                    class="btn btn-sm btn-primary btn-url-mobile open-image-url-modal"
+                                    title="Masukkan URL">
+                                <i class="fas fa-link"></i> URL
+                            </button>
+                            <button type="button" 
+                                    class="btn btn-sm btn-success btn-url-mobile load-image-btn"
+                                    title="Load Gambar">
+                                <i class="fas fa-image"></i> Load
+                            </button>
+                        </div>
+                    </div>
+                    <div class="image-preview-container">
+                        <img class="image-preview" 
+                             src="${item ? item.imageUrl : ''}" 
+                             alt="Preview"
+                             ${item && item.imageUrl ? 'style="display:block"' : ''}>
+                    </div>
+                </td>
+                <td><textarea class="item-description" rows="2" placeholder="Deskripsi barang">${item ? item.description : ''}</textarea></td>
+                <td><input type="text" class="item-note" value="${item ? item.note : ''}" placeholder="Keterangan"></td>
+                <td><input type="number" class="item-qty" value="${item ? item.qty : 1}" min="1" step="1"></td>
+                <td>
+                    <select class="item-unit">
+                        <option value="PCS" ${(item && item.unit === 'PCS') ? 'selected' : ''}>PCS</option>
+                        <option value="DUS" ${(item && item.unit === 'DUS') ? 'selected' : ''}>DUS</option>
+                        <option value="SET" ${(item && item.unit === 'SET') ? 'selected' : ''}>SET</option>
+                        <option value="PAK" ${(item && item.unit === 'PAK') ? 'selected' : ''}>PAK</option>
+                        <option value="LSN" ${(item && item.unit === 'LSN') ? 'selected' : ''}>LSN</option>
+                        <option value="RIM" ${(item && item.unit === 'RIM') ? 'selected' : ''}>RIM</option>
+                        <option value="UNT" ${(item && item.unit === 'UNT') ? 'selected' : ''}>UNT</option>
+                    </select>
+                </td>
+                <td><input type="text" class="item-price" value="${item ? formatCurrencyInput(item.price) : '0'}" onfocus="this.select()"></td>
+                <td><input type="text" class="item-cost" value="${item ? formatCurrencyInput(item.cost) : '0'}" onfocus="this.select()"></td>
+                <td><input type="number" class="item-discount" value="${item ? item.discount : 0}" min="0" max="100" step="0.01"></td>
+                <td class="item-nett currency-cell">${item ? formatCurrencyDisplay(item.nett || 0) : '0'}</td>
+                <td class="item-profit profit-cell">${item ? formatCurrencyDisplay(item.profit || 0) : '0'}</td>
+                <td class="item-margin margin-cell">${item ? (item.margin || 0).toFixed(1) + '%' : '0%'}</td>
+                <td class="item-total currency-cell">${item ? formatCurrencyDisplay(item.total || 0) : '0'}</td>
+                <td>
+                    <button class="btn btn-sm btn-danger remove-item-btn">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            `;
+            
+            tbody.appendChild(row);
+            
+            if (item && item.imageUrl) {
+                const img = row.querySelector('.image-preview');
+                if (img) {
+                    img.classList.add('show');
+                    img.style.display = 'block';
+                }
+            }
+            
+            // Attach event listeners to new row
+            attachRowEventListeners(row);
+            
+            calculateRow(row);
+            updateTotals();
+            updateProfitAnalysis();
+        }
+        
+        function attachRowEventListeners(row) {
+            // Input events
+            const inputs = row.querySelectorAll('.item-price, .item-cost, .item-qty, .item-discount, .item-description, .item-note');
+            inputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    calculateRow(this);
+                });
+            });
+            
+            // Select event
+            const select = row.querySelector('.item-unit');
+            if (select) {
+                select.addEventListener('change', function() {
+                    calculateRow(this);
+                });
+            }
+            
+            // Remove button
+            const removeBtn = row.querySelector('.remove-item-btn');
+            if (removeBtn) {
+                removeBtn.addEventListener('click', function() {
+                    removeItemRow(this);
+                });
+            }
+            
+            // Image URL button
+            const urlBtn = row.querySelector('.open-image-url-modal');
+            if (urlBtn) {
+                urlBtn.addEventListener('click', function() {
+                    openImageUrlModal(this);
+                });
+            }
+            
+            // Load image button
+            const loadBtn = row.querySelector('.load-image-btn');
+            if (loadBtn) {
+                loadBtn.addEventListener('click', function() {
+                    loadImageFromUrl(this);
+                });
+            }
+        }
+        
+        function addSampleItem() {
+            const sampleItem = {
+                description: 'DEKKSON DOOR CLOSER DCL 1557 NHO CAPACITY MAX 150KG (BARANG INDENT)',
+                note: 'Door Closer',
+                qty: 1,
+                unit: 'UNT',
+                price: 1103604,
+                cost: 503243,
+                discount: 43,
+                imageUrl: ''
+            };
+            
+            addItemRow(sampleItem);
+            showNotification('Contoh item berhasil ditambahkan', 'success');
+        }
+        
+        function openImageUrlModal(button) {
+            currentImageRow = button.closest('tr');
+            
+            if (!currentImageRow) {
+                showNotification('Tidak dapat menemukan baris yang dimaksud', 'error');
+                return;
+            }
+            
+            const currentUrl = currentImageRow.querySelector('.item-image-url').value;
+            const modal = document.getElementById('imageUrlModal');
+            const modalInput = document.getElementById('modalImageUrl');
+            const modalPreview = document.getElementById('modalImagePreview');
+            const modalPreviewText = document.getElementById('modalPreviewText');
+            
+            if (modal && modalInput) {
+                modalInput.value = currentUrl;
+                
+                // Reset preview
+                modalPreview.src = '';
+                modalPreview.classList.remove('show');
+                modalPreview.style.display = 'none';
+                
+                // Update preview jika URL sudah ada
+                if (currentUrl.trim() !== '') {
+                    updateModalPreview(currentUrl);
+                }
+                
+                modal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+                
+                // Fokus ke input
+                setTimeout(() => {
+                    modalInput.focus();
+                    modalInput.select();
+                }, 300);
+            }
+        }
+        
+        function closeImageUrlModal() {
+            const modal = document.getElementById('imageUrlModal');
+            if (modal) {
+                modal.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+            currentImageRow = null;
+        }
+        
+        function updateModalPreview(url) {
+            const modalPreview = document.getElementById('modalImagePreview');
+            const modalPreviewText = document.getElementById('modalPreviewText');
+            
+            if (!modalPreview || !modalPreviewText) return;
+            
+            if (url.trim() === '') {
+                modalPreview.src = '';
+                modalPreview.classList.remove('show');
+                modalPreview.style.display = 'none';
+                modalPreviewText.textContent = 'Preview akan muncul setelah memasukkan URL';
+                return;
+            }
+            
+            // Validasi URL sederhana
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                modalPreviewText.textContent = 'URL harus dimulai dengan http:// atau https://';
+                modalPreviewText.style.color = '#f72585';
+                return;
+            }
+            
+            modalPreviewText.textContent = 'Memuat preview...';
+            modalPreviewText.style.color = '#f8961e';
+            
+            // Coba load gambar
+            modalPreview.src = url;
+            modalPreview.classList.add('show');
+            modalPreview.style.display = 'block';
+            
+            modalPreview.onload = function() {
+                modalPreviewText.textContent = 'Preview berhasil dimuat';
+                modalPreviewText.style.color = '#43e97b';
+            };
+            
+            modalPreview.onerror = function() {
+                modalPreviewText.textContent = 'Gagal memuat gambar. Periksa URL';
+                modalPreviewText.style.color = '#f72585';
+                modalPreview.classList.remove('show');
+                modalPreview.style.display = 'none';
+            };
+        }
+        
+        function saveImageUrlFromModal() {
+            if (!currentImageRow) {
+                showNotification('Tidak ada baris yang dipilih', 'error');
+                return;
+            }
+            
+            const modalInput = document.getElementById('modalImageUrl');
+            const url = modalInput.value.trim();
+            
+            if (url === '') {
+                showNotification('URL tidak boleh kosong', 'warning');
+                return;
+            }
+            
+            // Validasi URL
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                showNotification('URL harus dimulai dengan http:// atau https://', 'error');
+                return;
+            }
+            
+            // Simpan ke input di baris
+            const urlInput = currentImageRow.querySelector('.item-image-url');
+            const imagePreview = currentImageRow.querySelector('.image-preview');
+            
+            if (urlInput) {
+                urlInput.value = url;
+                
+                // Update preview langsung
+                if (imagePreview) {
+                    imagePreview.src = url;
+                    imagePreview.classList.add('show');
+                    imagePreview.style.display = 'block';
+                    
+                    imagePreview.onload = function() {
+                        showNotification('Gambar berhasil dimuat', 'success');
+                    };
+                    
+                    imagePreview.onerror = function() {
+                        showNotification('Gagal memuat gambar, tetapi URL disimpan', 'warning');
+                        imagePreview.style.display = 'none';
+                        imagePreview.classList.remove('show');
+                    };
+                }
+            }
+            
+            closeImageUrlModal();
+            showNotification('URL gambar berhasil disimpan', 'success');
+        }
+        
+        function loadImageFromUrl(button) {
+            const row = button.closest('tr');
+            if (!row) return;
+            
+            const urlInput = row.querySelector('.item-image-url');
+            const imagePreview = row.querySelector('.image-preview');
+            
+            if (!urlInput || !imagePreview) return;
+            
+            const url = urlInput.value.trim();
+            
+            if (url === '') {
+                showNotification('Masukkan URL gambar terlebih dahulu', 'warning');
+                return;
+            }
+            
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                showNotification('URL harus dimulai dengan http:// atau https://', 'error');
+                return;
+            }
+            
+            imagePreview.src = url;
+            imagePreview.classList.add('show');
+            imagePreview.style.display = 'block';
+            
+            imagePreview.onload = () => {
+                showNotification('Gambar berhasil dimuat', 'success');
+            };
+            
+            imagePreview.onerror = () => {
+                showNotification('Gagal memuat gambar. Periksa URL', 'error');
+                imagePreview.style.display = 'none';
+                imagePreview.classList.remove('show');
+            };
+        }
+        
+        function calculateRow(element) {
+            const row = element.closest('tr');
+            if (!row) return;
+            
+            const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+            const price = parseCurrency(row.querySelector('.item-price').value) || 0;
+            const cost = parseCurrency(row.querySelector('.item-cost').value) || 0;
+            const discount = parseFloat(row.querySelector('.item-discount').value) || 0;
+            
+            const nett = price * (1 - discount / 100);
+            const total = qty * nett;
+            const profit = (nett - cost) * qty;
+            const margin = cost > 0 ? ((nett - cost) / cost) * 100 : 0;
+            
+            row.querySelector('.item-nett').textContent = formatCurrencyDisplay(nett);
+            row.querySelector('.item-total').textContent = formatCurrencyDisplay(total);
+            row.querySelector('.item-profit').textContent = formatCurrencyDisplay(profit);
+            row.querySelector('.item-margin').textContent = margin.toFixed(1) + '%';
+            
+            // Add margin indicator
+            let marginFill = row.querySelector('.margin-fill');
+            if (!marginFill) {
+                const marginContainer = document.createElement('div');
+                marginContainer.className = 'margin-indicator';
+                marginContainer.innerHTML = '<div class="margin-fill" style="width: 0%"></div>';
+                const marginCell = row.querySelector('.item-margin').parentNode;
+                if (marginCell) {
+                    marginCell.appendChild(marginContainer);
+                }
+                marginFill = row.querySelector('.margin-fill');
+            }
+            
+            if (marginFill) {
+                // Set width based on margin (cap at 100%)
+                const marginWidth = Math.min(Math.abs(margin), 100);
+                marginFill.style.width = marginWidth + '%';
+                
+                // Set color based on margin
+                if (margin >= 20) {
+                    marginFill.style.background = 'linear-gradient(90deg, #43e97b 0%, #38f9d7 100%)';
+                } else if (margin >= 10) {
+                    marginFill.style.background = 'linear-gradient(90deg, #f8961e 0%, #f9c74f 100%)';
+                } else if (margin >= 0) {
+                    marginFill.style.background = 'linear-gradient(90deg, #f72585 0%, #b5179e 100%)';
+                } else {
+                    marginFill.style.background = 'linear-gradient(90deg, #ff4757 0%, #ff6b81 100%)';
+                }
+            }
+            
+            updateTotals();
+            updateProfitAnalysis();
+        }
+        
+        function updateTotals() {
+            let subTotal = 0;
+            let totalModal = 0;
+            let totalDiscount = 0;
+            let totalProfit = 0;
+            
+            const rows = document.querySelectorAll('#itemsBody tr');
+            rows.forEach(row => {
+                const total = parseCurrency(row.querySelector('.item-total').textContent) || 0;
+                const price = parseCurrency(row.querySelector('.item-price').value) || 0;
+                const cost = parseCurrency(row.querySelector('.item-cost').value) || 0;
+                const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+                const discount = parseFloat(row.querySelector('.item-discount').value) || 0;
+                
+                const originalTotal = qty * price;
+                const discountAmount = originalTotal * (discount / 100);
+                const profit = parseCurrency(row.querySelector('.item-profit').textContent) || 0;
+                
+                subTotal += total;
+                totalModal += (cost * qty);
+                totalDiscount += discountAmount;
+                totalProfit += profit;
+            });
+            
+            const ppn = subTotal * 0.11;
+            const grandTotal = subTotal + ppn;
+            
+            // Update display elements
+            const subTotalDisplay = document.getElementById('subTotalDisplay');
+            const totalDiscountDisplay = document.getElementById('totalDiscountDisplay');
+            const totalProfitDisplay = document.getElementById('totalProfitDisplay');
+            const ppnDisplay = document.getElementById('ppnDisplay');
+            const grandTotalDisplay = document.getElementById('grandTotalDisplay');
+            
+            if (subTotalDisplay) subTotalDisplay.textContent = formatCurrencyDisplay(subTotal);
+            if (totalDiscountDisplay) totalDiscountDisplay.textContent = formatCurrencyDisplay(totalDiscount);
+            if (totalProfitDisplay) totalProfitDisplay.textContent = formatCurrencyDisplay(totalProfit);
+            if (ppnDisplay) ppnDisplay.textContent = formatCurrencyDisplay(ppn);
+            if (grandTotalDisplay) grandTotalDisplay.textContent = formatCurrencyDisplay(grandTotal);
+        }
+        
+        function updateProfitAnalysis() {
+            let totalQuantity = 0;
+            let totalModal = 0;
+            let totalJual = 0;
+            let totalProfit = 0;
+            let totalMargin = 0;
+            let itemsWithCost = 0;
+            
+            const rows = document.querySelectorAll('#itemsBody tr');
+            rows.forEach(row => {
+                const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+                const price = parseCurrency(row.querySelector('.item-price').value) || 0;
+                const cost = parseCurrency(row.querySelector('.item-cost').value) || 0;
+                const profit = parseCurrency(row.querySelector('.item-profit').textContent) || 0;
+                const marginText = row.querySelector('.item-margin').textContent;
+                const margin = parseFloat(marginText) || 0;
+                
+                totalQuantity += qty;
+                totalModal += (cost * qty);
+                totalJual += (price * qty * (1 - (parseFloat(row.querySelector('.item-discount').value) || 0) / 100));
+                totalProfit += profit;
+                
+                if (cost > 0) {
+                    totalMargin += margin;
+                    itemsWithCost++;
+                }
+            });
+            
+            const averageMargin = itemsWithCost > 0 ? (totalMargin / itemsWithCost) : 0;
+            
+            // Update display elements
+            const totalQuantityEl = document.getElementById('totalQuantity');
+            const totalModalEl = document.getElementById('totalModal');
+            const totalJualEl = document.getElementById('totalJual');
+            const totalProfitAnalysisEl = document.getElementById('totalProfitAnalysis');
+            const averageMarginEl = document.getElementById('averageMargin');
+            
+            if (totalQuantityEl) totalQuantityEl.textContent = totalQuantity;
+            if (totalModalEl) totalModalEl.textContent = formatCurrencyDisplay(totalModal);
+            if (totalJualEl) totalJualEl.textContent = formatCurrencyDisplay(totalJual);
+            if (totalProfitAnalysisEl) totalProfitAnalysisEl.textContent = formatCurrencyDisplay(totalProfit);
+            if (averageMarginEl) averageMarginEl.textContent = averageMargin.toFixed(1) + '%';
+        }
+        
+        function removeItemRow(button) {
+            if (!button) return;
+            
+            const row = button.closest('tr');
+            if (!row) return;
+            
+            row.remove();
+            itemCount--;
+            updateItemNumbers();
+            updateTotals();
+            updateProfitAnalysis();
+        }
+        
+        function clearAllItems() {
+            if (confirm('Apakah Anda yakin ingin menghapus semua barang?')) {
+                const itemsBody = document.getElementById('itemsBody');
+                if (itemsBody) {
+                    itemsBody.innerHTML = '';
+                    itemCount = 0;
+                    updateTotals();
+                    updateProfitAnalysis();
+                }
+            }
+        }
+        
+        function updateItemNumbers() {
+            const rows = document.querySelectorAll('#itemsBody tr');
+            rows.forEach((row, index) => {
+                const firstTd = row.querySelector('td:first-child');
+                if (firstTd) {
+                    firstTd.textContent = index + 1;
+                }
+            });
+            itemCount = rows.length;
+        }
+        
+        // ==============================
+        // SAVE & RESET FUNCTIONS - PERBAIKAN
+        // ==============================
+        
+        function saveRFQ() {
+            // Validasi form
+            if (!validateForm()) {
+                showNotification('Harap lengkapi semua field yang wajib diisi', 'error');
+                return;
+            }
+            
+            // Collect form data
+            const rfq = {
+                id: Date.now().toString(),
+                rfqNumber: document.getElementById('rfqNumber').value,
+                date: document.getElementById('rfqDate').value,
+                status: document.getElementById('rfqStatus').value,
+                companyName: document.getElementById('companyName').value,
+                companyAddress: document.getElementById('companyAddress').value,
+                customerName: document.getElementById('customerName').value,
+                customerAddress: document.getElementById('customerAddress').value,
+                customerPhone: document.getElementById('customerPhone').value,
+                customerEmail: document.getElementById('customerEmail').value,
+                notes: document.getElementById('notes').value,
+                validUntil: document.getElementById('validUntil').value,
+                paymentTerms: document.getElementById('paymentTerms').value,
+                entryBy: document.getElementById('entryBy').value,
+                approvedBy: document.getElementById('approvedBy').value,
+                items: [],
+                subTotal: 0,
+                totalModal: 0,
+                totalDiscount: 0,
+                totalProfit: 0,
+                averageMargin: 0,
+                ppn: 0,
+                grandTotal: 0,
+                createdAt: new Date().toISOString()
+            };
+            
+            // Collect items
+            const rows = document.querySelectorAll('#itemsBody tr');
+            if (rows.length === 0) {
+                showNotification('Harap tambahkan minimal 1 item barang', 'error');
+                return;
+            }
+            
+            let totalMargin = 0;
+            let itemsWithCost = 0;
+            
+            rows.forEach(row => {
+                const item = {
+                    imageUrl: row.querySelector('.item-image-url').value,
+                    description: row.querySelector('.item-description').value,
+                    note: row.querySelector('.item-note').value,
+                    qty: parseFloat(row.querySelector('.item-qty').value) || 0,
+                    unit: row.querySelector('.item-unit').value,
+                    price: parseCurrency(row.querySelector('.item-price').value) || 0,
+                    cost: parseCurrency(row.querySelector('.item-cost').value) || 0,
+                    discount: parseFloat(row.querySelector('.item-discount').value) || 0,
+                    nett: parseCurrency(row.querySelector('.item-nett').textContent) || 0,
+                    profit: parseCurrency(row.querySelector('.item-profit').textContent) || 0,
+                    margin: parseFloat(row.querySelector('.item-margin').textContent) || 0,
+                    total: parseCurrency(row.querySelector('.item-total').textContent) || 0
+                };
+                rfq.items.push(item);
+                rfq.subTotal += item.total;
+                rfq.totalModal += (item.cost * item.qty);
+                rfq.totalDiscount += (item.qty * item.price * item.discount / 100);
+                rfq.totalProfit += item.profit;
+                
+                if (item.cost > 0) {
+                    totalMargin += item.margin;
+                    itemsWithCost++;
+                }
+            });
+            
+            rfq.averageMargin = itemsWithCost > 0 ? (totalMargin / itemsWithCost) : 0;
+            rfq.ppn = rfq.subTotal * 0.11;
+            rfq.grandTotal = rfq.subTotal + rfq.ppn;
+            
+            // Add to data array
+            if (currentEditId) {
+                const index = rfqData.findIndex(r => r.id === currentEditId);
+                if (index !== -1) {
+                    rfqData[index] = rfq;
+                }
+                currentEditId = null;
+            } else {
+                rfqData.push(rfq);
+                rfqCounter++;
+            }
+            
+            localStorage.setItem('rfqData', JSON.stringify(rfqData));
+            
+            showNotification('RFQ berhasil disimpan!', 'success');
+            
+            resetForm();
+            
+            updateDashboard();
+            
+            showPage('dashboard');
+        }
+        
+        function saveDraft() {
+            document.getElementById('rfqStatus').value = 'draft';
+            saveRFQ();
+        }
+        
+        function resetForm() {
+            if (confirm('Apakah Anda yakin ingin mereset form? Semua data yang belum disimpan akan hilang.')) {
+                document.getElementById('companyName').value = 'PT. GRAND MITRA BANGUNAN';
+                document.getElementById('companyAddress').value = 'THAMRIN CENTRE AVENUE NO. 18, JALAN MH THAMRIN KEL. KOSAMBI BARUT, KEC. KOSAMBI TANGERANG - BANTEN, TELP 021-39727272';
+                document.getElementById('customerName').value = '';
+                document.getElementById('customerAddress').value = '';
+                document.getElementById('customerPhone').value = '';
+                document.getElementById('customerEmail').value = '';
+                document.getElementById('notes').value = 'Penawaran harga ini berlaku selama 30 hari. Pengiriman barang sesuai kesepakatan.';
+                document.getElementById('paymentTerms').value = 'NET 30';
+                document.getElementById('entryBy').value = 'ADAM';
+                document.getElementById('approvedBy').value = 'SOFYAN';
+                
+                const today = new Date().toISOString().split('T')[0];
+                const validUntil = new Date();
+                validUntil.setDate(validUntil.getDate() + 30);
+                
+                document.getElementById('rfqDate').value = today;
+                document.getElementById('validUntil').value = validUntil.toISOString().split('T')[0];
+                
+                generateRFQNumber();
+                
+                document.getElementById('itemsBody').innerHTML = '';
+                itemCount = 0;
+                addItemRow();
+                
+                document.getElementById('rfqStatus').value = 'draft';
+                currentEditId = null;
+                
+                updateTotals();
+                updateProfitAnalysis();
+                
+                showNotification('Form telah direset', 'success');
+            }
+        }
+        
+        function validateForm() {
+            const requiredFields = [
+                'customerName',
+                'customerAddress',
+                'rfqNumber'
+            ];
+            
+            for (const fieldId of requiredFields) {
+                const field = document.getElementById(fieldId);
+                if (!field || !field.value.trim()) {
+                    if (field) field.focus();
+                    return false;
+                }
+            }
+            
+            return true;
+        }
+        
+        // ==============================
+        // RFQ LIST FUNCTIONS - PERBAIKAN
+        // ==============================
+        
+        function loadRFQList() {
+            const tbody = document.querySelector('#rfqListTable tbody');
+            if (!tbody) return;
+            
+            tbody.innerHTML = '';
+            
+            const searchTerm = document.getElementById('searchRFQ').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            
+            let filteredData = rfqData.filter(rfq => {
+                const matchesSearch = !searchTerm || 
+                    (rfq.rfqNumber && rfq.rfqNumber.toLowerCase().includes(searchTerm)) ||
+                    (rfq.customerName && rfq.customerName.toLowerCase().includes(searchTerm)) ||
+                    rfq.status.toLowerCase().includes(searchTerm);
+                
+                const matchesStatus = !statusFilter || rfq.status === statusFilter;
+                
+                return matchesSearch && matchesStatus;
+            });
+            
+            // Apply sorting
+            filteredData = sortRFQData(filteredData, currentSortColumn, currentSortDirection);
+            
+            const totalRows = filteredData.length;
+            const pageSizeSelect = document.getElementById('pageSize');
+            pageSize = pageSizeSelect.value === 'all' ? 
+                totalRows : parseInt(pageSizeSelect.value) || 10;
+            
+            if (pageSize >= totalRows) {
+                currentPage = 1;
+                totalPages = 1;
+            } else {
+                totalPages = Math.ceil(totalRows / pageSize);
+                currentPage = Math.min(currentPage, totalPages);
+                if (currentPage < 1) currentPage = 1;
+            }
+            
+            let currentData = filteredData;
+            if (totalRows > pageSize) {
+                const start = (currentPage - 1) * pageSize;
+                const end = start + pageSize;
+                currentData = filteredData.slice(start, end);
+            }
+            
+            currentData.forEach(rfq => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${rfq.rfqNumber || '-'}</td>
+                    <td>${rfq.customerName || '-'}</td>
+                    <td>${formatDate(rfq.date)}</td>
+                    <td>${rfq.items ? rfq.items.length : 0}</td>
+                    <td class="currency-cell">${formatCurrencyDisplay(rfq.grandTotal || 0)}</td>
+                    <td><span class="status-badge status-${rfq.status}">${getStatusText(rfq.status)}</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-sm btn-customer" onclick="viewRFQ('${rfq.id}', 'customer')">
+                                <i class="fas fa-user-tie"></i> Customer
+                            </button>
+                            <button class="btn btn-sm btn-info" onclick="viewRFQ('${rfq.id}', 'internal')">
+                                <i class="fas fa-chart-line"></i> Internal
+                            </button>
+                            <button class="btn btn-sm btn-warning" onclick="editRFQ('${rfq.id}')">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteRFQ('${rfq.id}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            updatePaginationControls(totalRows);
+        }
+        
+        function sortRFQData(data, column, direction) {
+            return [...data].sort((a, b) => {
+                let aValue, bValue;
+                
+                switch(column) {
+                    case 'rfqNumber':
+                        aValue = a.rfqNumber || '';
+                        bValue = b.rfqNumber || '';
+                        break;
+                    case 'customerName':
+                        aValue = a.customerName || '';
+                        bValue = b.customerName || '';
+                        break;
+                    case 'date':
+                        aValue = new Date(a.date);
+                        bValue = new Date(b.date);
+                        break;
+                    case 'grandTotal':
+                        aValue = a.grandTotal || 0;
+                        bValue = b.grandTotal || 0;
+                        break;
+                    default:
+                        aValue = a.rfqNumber || '';
+                        bValue = b.rfqNumber || '';
+                }
+                
+                if (direction === 'asc') {
+                    return aValue > bValue ? 1 : aValue < bValue ? -1 : 0;
+                } else {
+                    return aValue < bValue ? 1 : aValue > bValue ? -1 : 0;
+                }
+            });
+        }
+        
+        function sortTable(column) {
+            if (currentSortColumn === column) {
+                currentSortDirection = currentSortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSortColumn = column;
+                currentSortDirection = 'desc';
+            }
+            
+            loadRFQList();
+        }
+        
+        function updatePaginationControls(totalRows) {
+            const startRow = pageSize === totalRows ? 1 : (currentPage - 1) * pageSize + 1;
+            const endRow = Math.min(currentPage * pageSize, totalRows);
+            
+            document.getElementById('startRow').textContent = startRow;
+            document.getElementById('endRow').textContent = endRow;
+            document.getElementById('totalRows').textContent = totalRows;
+            
+            const pageNumbers = document.getElementById('pageNumbers');
+            if (pageNumbers) {
+                pageNumbers.innerHTML = '';
+                
+                if (totalPages > 1) {
+                    // Show limited page numbers
+                    const maxPagesToShow = 5;
+                    let startPage = Math.max(1, currentPage - Math.floor(maxPagesToShow / 2));
+                    let endPage = Math.min(totalPages, startPage + maxPagesToShow - 1);
+                    
+                    if (endPage - startPage + 1 < maxPagesToShow) {
+                        startPage = Math.max(1, endPage - maxPagesToShow + 1);
+                    }
+                    
+                    for (let i = startPage; i <= endPage; i++) {
+                        const pageBtn = document.createElement('button');
+                        pageBtn.className = `page-btn ${i === currentPage ? 'active' : ''}`;
+                        pageBtn.textContent = i;
+                        pageBtn.onclick = () => {
+                            currentPage = i;
+                            loadRFQList();
+                        };
+                        pageNumbers.appendChild(pageBtn);
+                    }
+                }
+            }
+        }
+        
+        function changePage(direction) {
+            const newPage = currentPage + direction;
+            if (newPage >= 1 && newPage <= totalPages) {
+                currentPage = newPage;
+                loadRFQList();
+            }
+        }
+        
+        function resetFilters() {
+            document.getElementById('searchRFQ').value = '';
+            document.getElementById('statusFilter').value = '';
+            currentPage = 1;
+            currentSortColumn = 'rfqNumber';
+            currentSortDirection = 'desc';
+            loadRFQList();
+            showNotification('Filter telah direset', 'success');
+        }
+        
+        // ==============================
+        // CRUD OPERATIONS - PERBAIKAN
+        // ==============================
+        
+        function viewRFQ(id, mode = 'customer') {
+            const rfq = rfqData.find(r => r.id === id);
+            if (!rfq) {
+                showNotification('RFQ tidak ditemukan', 'error');
+                return;
+            }
+            
+            currentPrintMode = mode;
+            showPrintModal(rfq, mode);
+        }
+        
+        function editRFQ(id) {
+            const rfq = rfqData.find(r => r.id === id);
+            if (!rfq) {
+                showNotification('RFQ tidak ditemukan', 'error');
+                return;
+            }
+            
+            // Isi form dengan data RFQ
+            document.getElementById('rfqNumber').value = rfq.rfqNumber || '';
+            document.getElementById('rfqDate').value = rfq.date || '';
+            document.getElementById('rfqStatus').value = rfq.status || 'draft';
+            document.getElementById('companyName').value = rfq.companyName || '';
+            document.getElementById('companyAddress').value = rfq.companyAddress || '';
+            document.getElementById('customerName').value = rfq.customerName || '';
+            document.getElementById('customerAddress').value = rfq.customerAddress || '';
+            document.getElementById('customerPhone').value = rfq.customerPhone || '';
+            document.getElementById('customerEmail').value = rfq.customerEmail || '';
+            document.getElementById('notes').value = rfq.notes || '';
+            document.getElementById('validUntil').value = rfq.validUntil || '';
+            document.getElementById('paymentTerms').value = rfq.paymentTerms || 'NET 30';
+            document.getElementById('entryBy').value = rfq.entryBy || 'ADAM';
+            document.getElementById('approvedBy').value = rfq.approvedBy || 'SOFYAN';
+            
+            // Hapus item yang ada dan tambahkan item dari RFQ
+            const itemsBody = document.getElementById('itemsBody');
+            if (itemsBody) {
+                itemsBody.innerHTML = '';
+                itemCount = 0;
+                if (rfq.items && rfq.items.length > 0) {
+                    rfq.items.forEach(item => addItemRow(item));
+                } else {
+                    addItemRow();
+                }
+            }
+            
+            currentEditId = id;
+            
+            // Pindah ke halaman buat RFQ
+            showPage('buat-rfq');
+            
+            showNotification('RFQ sedang diedit', 'warning');
+        }
+        
+        function deleteRFQ(id) {
+            if (confirm('Apakah Anda yakin ingin menghapus RFQ ini?')) {
+                rfqData = rfqData.filter(r => r.id !== id);
+                localStorage.setItem('rfqData', JSON.stringify(rfqData));
+                loadRFQList();
+                updateDashboard();
+                showNotification('RFQ berhasil dihapus', 'success');
+            }
+        }
+        
+        // ==============================
+        // PRINT MODE SELECTOR - PERBAIKAN
+        // ==============================
+        
+        function setupPrintModeSelector() {
+            const modeButtons = document.querySelectorAll('.print-mode-btn');
+            modeButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // Remove active class from all buttons
+                    modeButtons.forEach(b => b.classList.remove('active'));
+                    
+                    // Add active class to clicked button
+                    this.classList.add('active');
+                    
+                    // Update current print mode
+                    currentPrintMode = this.getAttribute('data-mode');
+                    
+                    // Update print preview
+                    const rfq = getCurrentRFQData();
+                    if (rfq) {
+                        showPrintModal(rfq, currentPrintMode);
+                    }
+                });
+            });
+        }
+        
+        // ==============================
+        // PRINT FUNCTIONS - PERBAIKAN
+        // ==============================
+        
+        function showPrintModal(rfq = null, mode = 'customer') {
+            if (!rfq) {
+                rfq = getCurrentRFQData();
+                if (!rfq) {
+                    showNotification('Tidak ada data RFQ untuk ditampilkan', 'error');
+                    return;
+                }
+            }
+            
+            currentPrintMode = mode;
+            
+            // Update mode selector
+            const modeButtons = document.querySelectorAll('.print-mode-btn');
+            modeButtons.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.getAttribute('data-mode') === mode) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            const printContainer = document.getElementById('printContainer');
+            if (!printContainer) return;
+            
+            if (mode === 'customer') {
+                printContainer.innerHTML = generateCustomerPrintContent(rfq);
+            } else {
+                printContainer.innerHTML = generateInternalPrintContent(rfq);
+            }
+            
+            // Show modal
+            const modal = document.getElementById('printModal');
+            if (modal) {
+                modal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            }
+        }
+        
+        function getCurrentRFQData() {
+            // Get data from form if not provided
+            const rfq = {
+                id: currentEditId || Date.now().toString(),
+                rfqNumber: document.getElementById('rfqNumber').value || 'DRAFT',
+                date: document.getElementById('rfqDate').value || new Date().toISOString().split('T')[0],
+                status: document.getElementById('rfqStatus').value || 'draft',
+                companyName: document.getElementById('companyName').value,
+                companyAddress: document.getElementById('companyAddress').value,
+                customerName: document.getElementById('customerName').value,
+                customerAddress: document.getElementById('customerAddress').value,
+                customerPhone: document.getElementById('customerPhone').value,
+                customerEmail: document.getElementById('customerEmail').value,
+                notes: document.getElementById('notes').value,
+                validUntil: document.getElementById('validUntil').value,
+                paymentTerms: document.getElementById('paymentTerms').value,
+                entryBy: document.getElementById('entryBy').value,
+                approvedBy: document.getElementById('approvedBy').value,
+                items: [],
+                subTotal: 0,
+                totalDiscount: 0,
+                totalModal: 0,
+                totalProfit: 0,
+                ppn: 0,
+                grandTotal: 0
+            };
+            
+            const rows = document.querySelectorAll('#itemsBody tr');
+            if (rows.length === 0) {
+                showNotification('Tidak ada item untuk dicetak', 'warning');
+                return null;
+            }
+            
+            rows.forEach(row => {
+                const item = {
+                    imageUrl: row.querySelector('.item-image-url').value,
+                    description: row.querySelector('.item-description').value,
+                    note: row.querySelector('.item-note').value,
+                    qty: parseFloat(row.querySelector('.item-qty').value) || 0,
+                    unit: row.querySelector('.item-unit').value,
+                    price: parseCurrency(row.querySelector('.item-price').value) || 0,
+                    cost: parseCurrency(row.querySelector('.item-cost').value) || 0,
+                    discount: parseFloat(row.querySelector('.item-discount').value) || 0,
+                    nett: parseCurrency(row.querySelector('.item-nett').textContent) || 0,
+                    profit: parseCurrency(row.querySelector('.item-profit').textContent) || 0,
+                    margin: parseFloat(row.querySelector('.item-margin').textContent) || 0,
+                    total: parseCurrency(row.querySelector('.item-total').textContent) || 0
+                };
+                rfq.items.push(item);
+                rfq.subTotal += item.total;
+                rfq.totalDiscount += (item.qty * item.price * item.discount / 100);
+                rfq.totalModal += (item.cost * item.qty);
+                rfq.totalProfit += item.profit;
+            });
+            
+            rfq.ppn = rfq.subTotal * 0.11;
+            rfq.grandTotal = rfq.subTotal + rfq.ppn;
+            
+            return rfq;
+        }
+        
+        function generateCustomerPrintContent(rfq) {
+            // Format tanggal
+            const dateObj = new Date(rfq.date);
+            const formattedDate = dateObj.toLocaleDateString('id-ID', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+            
+            const validUntilObj = new Date(rfq.validUntil);
+            const formattedValidUntil = validUntilObj.toLocaleDateString('id-ID', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+            
+            // Generate items table rows
+            let itemsHtml = '';
+            rfq.items.forEach((item, index) => {
+                itemsHtml += `
+                    <tr>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: center;">${index + 1}</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: center;">
+                            ${item.imageUrl ? `<img src="${item.imageUrl}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 5px;" onerror="this.style.display='none'">` : '-'}
+                        </td>
+                        <td style="border: 1px solid #000; padding: 6px;">${item.description || '-'}</td>
+                        <td style="border: 1px solid #000; padding: 6px;">${item.note || '-'}</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: center;">${item.qty}</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: center;">${item.unit}</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: right;">${formatCurrencyPrint(item.price)}</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: center;">${item.discount}%</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: right;">${formatCurrencyPrint(item.nett)}</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: right;">${formatCurrencyPrint(item.total)}</td>
+                    </tr>
+                `;
+            });
+            
+            return `
+                <div style="max-width: 800px; margin: 0 auto; background: white; color: black; font-family: Arial, sans-serif;">
+                    <!-- Header Perusahaan -->
+                    <div style="text-align: center; margin-bottom: 15px;">
+                        <h2 style="margin: 0; font-size: 16px; font-weight: bold;">${rfq.companyName}</h2>
+                        <p style="margin: 2px 0; font-size: 12px;">${rfq.companyAddress}</p>
+                    </div>
+                    
+                    <!-- Judul RFQ -->
+                    <div style="text-align: center; margin-bottom: 15px;">
+                        <h1 style="margin: 0; font-size: 18px; font-weight: bold;">PENAWARAN HARGA</h1>
+                    </div>
+                    
+                    <!-- Info RFQ dan Customer -->
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 11px;">
+                        <div style="flex: 1;">
+                            <p style="margin: 2px 0;"><strong>Kepada Yth:</strong></p>
+                            <p style="margin: 2px 0;">${rfq.customerName}</p>
+                            <p style="margin: 2px 0;">${rfq.customerAddress}</p>
+                            <p style="margin: 2px 0;">Telp: ${rfq.customerPhone || '-'}</p>
+                            <p style="margin: 2px 0;">Email: ${rfq.customerEmail || '-'}</p>
+                        </div>
+                        <div style="flex: 1; text-align: right;">
+                            <p style="margin: 2px 0;"><strong>No. RFQ:</strong> ${rfq.rfqNumber}</p>
+                            <p style="margin: 2px 0;"><strong>Tanggal:</strong> ${formattedDate}</p>
+                            <p style="margin: 2px 0;"><strong>Berlaku Sampai:</strong> ${formattedValidUntil}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Tabel Items -->
+                    <table style="width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 11px;">
+                        <thead>
+                            <tr>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">NO</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">GAMBAR</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">DESKRIPSI</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">KETERANGAN</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">QTY</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">SATUAN</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">HARGA JUAL</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">DISC %</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">HARGA NETT</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">TOTAL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${itemsHtml}
+                        </tbody>
+                    </table>
+                    
+                    <!-- Keterangan dan Syarat -->
+                    <div style="margin: 15px 0; font-size: 11px;">
+                        <p style="margin: 5px 0;"><strong>Keterangan :</strong> ${rfq.notes}</p>
+                        <p style="margin: 5px 0;"><strong>Syarat Pembayaran :</strong> ${rfq.paymentTerms}</p>
+                    </div>
+                    
+                    <!-- Tabel Total -->
+                    <table style="width: 300px; border-collapse: collapse; margin-left: auto; margin-top: 20px; font-size: 11px;">
+                        <tr>
+                            <td style="border: 1px solid #000; padding: 4px 8px; font-weight: bold; background-color: #f0f0f0;">SUB TOTAL :</td>
+                            <td style="border: 1px solid #000; padding: 4px 8px; text-align: right; font-weight: bold; font-family: 'Courier New', monospace;">${formatCurrencyPrint(rfq.subTotal)}</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #000; padding: 4px 8px; font-weight: bold; background-color: #f0f0f0;">DISC :</td>
+                            <td style="border: 1px solid #000; padding: 4px 8px; text-align: right; font-weight: bold; font-family: 'Courier New', monospace;">${formatCurrencyPrint(rfq.totalDiscount)}</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #000; padding: 4px 8px; font-weight: bold; background-color: #f0f0f0;">JUMLAH :</td>
+                            <td style="border: 1px solid #000; padding: 4px 8px; text-align: right; font-weight: bold; font-family: 'Courier New', monospace;">${formatCurrencyPrint(rfq.subTotal)}</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #000; padding: 4px 8px; font-weight: bold; background-color: #f0f0f0;">PPN (11%) :</td>
+                            <td style="border: 1px solid #000; padding: 4px 8px; text-align: right; font-weight: bold; font-family: 'Courier New', monospace;">${formatCurrencyPrint(rfq.ppn)}</td>
+                        </tr>
+                        <tr style="background-color: #f0f0f0;">
+                            <td style="border: 1px solid #000; padding: 4px 8px; font-weight: bold;"><strong>TOTAL :</strong></td>
+                            <td style="border: 1px solid #000; padding: 4px 8px; text-align: right; font-weight: bold; font-family: 'Courier New', monospace;"><strong>${formatCurrencyPrint(rfq.grandTotal)}</strong></td>
+                        </tr>
+                    </table>
+                    
+                    <!-- Tanda Tangan -->
+                    <div style="display: flex; justify-content: space-between; margin-top: 50px; text-align: center;">
+                        <div style="width: 200px;">
+                            <div style="border-top: 1px solid #000; margin-top: 60px; padding-top: 5px;"></div>
+                            <p style="margin: 5px 0; font-size: 11px; font-weight: bold;">( ${rfq.entryBy} )</p>
+                            <p style="margin: 0; font-size: 11px;">Entry</p>
+                        </div>
+                        <div style="width: 200px;">
+                            <div style="border-top: 1px solid #000; margin-top: 60px; padding-top: 5px;"></div>
+                            <p style="margin: 5px 0; font-size: 11px; font-weight: bold;">( ${rfq.approvedBy} )</p>
+                            <p style="margin: 0; font-size: 11px;">Menyetujui</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Footer -->
+                    <div style="text-align: center; margin-top: 20px; font-size: 11px; font-style: italic;">
+                        <p>Penawaran ini berlaku sampai dengan ${formattedValidUntil}</p>
+                        <p>Terima kasih atas kepercayaan Anda.</p>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function generateInternalPrintContent(rfq) {
+            // Calculate profit and margin for internal version
+            let totalModal = 0;
+            let totalProfit = 0;
+            let totalMargin = 0;
+            let itemsWithCost = 0;
+            
+            rfq.items.forEach(item => {
+                totalModal += (item.cost || 0) * item.qty;
+                totalProfit += item.profit || 0;
+                if (item.cost > 0) {
+                    totalMargin += item.margin || 0;
+                    itemsWithCost++;
+                }
+            });
+            
+            const averageMargin = itemsWithCost > 0 ? (totalMargin / itemsWithCost) : 0;
+            
+            // Format tanggal
+            const dateObj = new Date(rfq.date);
+            const formattedDate = dateObj.toLocaleDateString('id-ID', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+            
+            const validUntilObj = new Date(rfq.validUntil);
+            const formattedValidUntil = validUntilObj.toLocaleDateString('id-ID', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+            
+            // Generate items table rows
+            let itemsHtml = '';
+            rfq.items.forEach((item, index) => {
+                itemsHtml += `
+                    <tr>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: center;">${index + 1}</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: center;">
+                            ${item.imageUrl ? `<img src="${item.imageUrl}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 5px;" onerror="this.style.display='none'">` : '-'}
+                        </td>
+                        <td style="border: 1px solid #000; padding: 6px;">${item.description || '-'}</td>
+                        <td style="border: 1px solid #000; padding: 6px;">${item.note || '-'}</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: center;">${item.qty}</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: center;">${item.unit}</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: right;">${formatCurrencyPrint(item.price)}</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: right;">${formatCurrencyPrint(item.cost || 0)}</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: center;">${item.discount}%</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: right;">${formatCurrencyPrint(item.nett)}</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: right;">${formatCurrencyPrint(item.profit || 0)}</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: center;">${(item.margin || 0).toFixed(1)}%</td>
+                        <td style="border: 1px solid #000; padding: 6px; text-align: right;">${formatCurrencyPrint(item.total)}</td>
+                    </tr>
+                `;
+            });
+            
+            return `
+                <div style="max-width: 800px; margin: 0 auto; background: white; color: black; font-family: Arial, sans-serif;">
+                    <!-- Header Perusahaan -->
+                    <div style="text-align: center; margin-bottom: 15px;">
+                        <h2 style="margin: 0; font-size: 16px; font-weight: bold;">${rfq.companyName}</h2>
+                        <p style="margin: 2px 0; font-size: 12px;">${rfq.companyAddress}</p>
+                    </div>
+                    
+                    <!-- Judul RFQ -->
+                    <div style="text-align: center; margin-bottom: 15px;">
+                        <h1 style="margin: 0; font-size: 18px; font-weight: bold;">ANALISIS PEMBELIAN & PROFIT</h1>
+                    </div>
+                    
+                    <!-- Info RFQ dan Customer -->
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 11px;">
+                        <div style="flex: 1;">
+                            <p style="margin: 2px 0;"><strong>Customer:</strong></p>
+                            <p style="margin: 2px 0;">${rfq.customerName}</p>
+                            <p style="margin: 2px 0;">${rfq.customerAddress}</p>
+                            <p style="margin: 2px 0;">Telp: ${rfq.customerPhone || '-'}</p>
+                            <p style="margin: 2px 0;">Email: ${rfq.customerEmail || '-'}</p>
+                        </div>
+                        <div style="flex: 1; text-align: right;">
+                            <p style="margin: 2px 0;"><strong>No. RFQ:</strong> ${rfq.rfqNumber}</p>
+                            <p style="margin: 2px 0;"><strong>Tanggal:</strong> ${formattedDate}</p>
+                            <p style="margin: 2px 0;"><strong>Berlaku Sampai:</strong> ${formattedValidUntil}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Tabel Items -->
+                    <table style="width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 11px;">
+                        <thead>
+                            <tr>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">NO</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">GAMBAR</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">DESKRIPSI</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">KETERANGAN</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">QTY</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">SATUAN</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">HARGA JUAL</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">MODAL</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">DISC %</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">HARGA NETT</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">PROFIT</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">GM %</th>
+                                <th style="border: 1px solid #000; padding: 6px; text-align: center; background-color: #f0f0f0;">TOTAL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${itemsHtml}
+                        </tbody>
+                    </table>
+                    
+                    <!-- Analisis Profit -->
+                    <div style="margin: 15px 0; padding: 10px; background: #f8f9fa; border-radius: 5px;">
+                        <h4 style="margin: 0 0 10px 0; font-size: 12px; color: #333;">ANALISIS PROFIT</h4>
+                        <table style="width: 100%; font-size: 11px;">
+                            <tr>
+                                <td>Total Quantity:</td>
+                                <td style="text-align: right;"><strong>${rfq.items.reduce((sum, item) => sum + item.qty, 0)}</strong></td>
+                                <td width="20%"></td>
+                                <td>Sub Total Jual:</td>
+                                <td style="text-align: right;">${formatCurrencyPrint(rfq.subTotal)}</td>
+                            </tr>
+                            <tr>
+                                <td>Total Modal:</td>
+                                <td style="text-align: right;">${formatCurrencyPrint(totalModal)}</td>
+                                <td></td>
+                                <td>Total Profit:</td>
+                                <td style="text-align: right;"><strong style="color: #43e97b;">${formatCurrencyPrint(totalProfit)}</strong></td>
+                            </tr>
+                            <tr>
+                                <td>Rata-rata Margin:</td>
+                                <td style="text-align: right;"><strong>${averageMargin.toFixed(1)}%</strong></td>
+                                <td></td>
+                                <td>PPN (11%):</td>
+                                <td style="text-align: right;">${formatCurrencyPrint(rfq.ppn)}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    
+                    <!-- Keterangan dan Syarat -->
+                    <div style="margin: 15px 0; font-size: 11px;">
+                        <p style="margin: 5px 0;"><strong>Keterangan :</strong> ${rfq.notes}</p>
+                        <p style="margin: 5px 0;"><strong>Syarat Pembayaran :</strong> ${rfq.paymentTerms}</p>
+                    </div>
+                    
+                    <!-- Tabel Total -->
+                    <table style="width: 300px; border-collapse: collapse; margin-left: auto; margin-top: 10px; font-size: 11px;">
+                        <tr style="background-color: #f0f0f0;">
+                            <td style="border: 1px solid #000; padding: 4px 8px; font-weight: bold;"><strong>GRAND TOTAL :</strong></td>
+                            <td style="border: 1px solid #000; padding: 4px 8px; text-align: right; font-weight: bold; font-family: 'Courier New', monospace;"><strong>${formatCurrencyPrint(rfq.grandTotal)}</strong></td>
+                        </tr>
+                    </table>
+                    
+                    <!-- Tanda Tangan -->
+                    <div style="display: flex; justify-content: space-between; margin-top: 50px; text-align: center;">
+                        <div style="width: 200px;">
+                            <div style="border-top: 1px solid #000; margin-top: 60px; padding-top: 5px;"></div>
+                            <p style="margin: 5px 0; font-size: 11px; font-weight: bold;">( ${rfq.entryBy} )</p>
+                            <p style="margin: 0; font-size: 11px;">Entry</p>
+                        </div>
+                        <div style="width: 200px;">
+                            <div style="border-top: 1px solid #000; margin-top: 60px; padding-top: 5px;"></div>
+                            <p style="margin: 5px 0; font-size: 11px; font-weight: bold;">( ${rfq.approvedBy} )</p>
+                            <p style="margin: 0; font-size: 11px;">Menyetujui</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Footer -->
+                    <div style="text-align: center; margin-top: 20px; font-size: 11px; font-style: italic;">
+                        <p>Analisis ini untuk evaluasi dengan rata-rata margin ${averageMargin.toFixed(1)}%</p>
+                        <p>Disarankan untuk melakukan penawaran jika margin minimal 15%</p>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function closePrintModal() {
+            const modal = document.getElementById('printModal');
+            if (modal) {
+                modal.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        }
+        
+        function printRFQ(mode = 'customer') {
+            const printContent = document.getElementById('printContainer').innerHTML;
+            
+            if (!printContent) {
+                showNotification('Tidak ada konten untuk dicetak', 'error');
+                return;
+            }
+            
+            // Buat window baru untuk print
+            const printWindow = window.open('', '_blank', 'width=800,height=600');
+            
+            // Tulis konten ke window baru
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Print RFQ - ${mode === 'customer' ? 'Customer' : 'Internal'}</title>
+                    <style>
+                        @media print {
+                            body {
+                                margin: 0;
+                                padding: 20px;
+                                background: white !important;
+                                color: black !important;
+                                font-family: Arial, sans-serif;
+                            }
+                            * {
+                                box-shadow: none !important;
+                                text-shadow: none !important;
+                            }
+                            table, th, td {
+                                border: 1px solid black !important;
+                                background: white !important;
+                                color: black !important;
+                            }
+                            th {
+                                background-color: #f0f0f0 !important;
+                                font-weight: bold;
+                            }
+                            .no-print {
+                                display: none !important;
+                            }
+                        }
+                        
+                        body {
+                            font-family: Arial, sans-serif;
+                            font-size: 12px;
+                            color: black;
+                            background: white;
+                            padding: 20px;
+                            margin: 0;
+                        }
+                        
+                        .print-table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            margin: 10px 0;
+                            font-size: 11px;
+                        }
+                        
+                        .print-table th {
+                            background-color: #f0f0f0;
+                            border: 1px solid #000;
+                            padding: 6px;
+                            text-align: center;
+                            font-weight: bold;
+                        }
+                        
+                        .print-table td {
+                            border: 1px solid #000;
+                            padding: 6px;
+                            text-align: left;
+                        }
+                        
+                        .text-right {
+                            text-align: right;
+                        }
+                        
+                        .text-center {
+                            text-align: center;
+                        }
+                    </style>
+                </head>
+                <body>
+                    ${printContent}
+                    <script>
+                        // Setelah konten dimuat, langsung print
+                        window.onload = function() {
+                            window.print();
+                            setTimeout(function() {
+                                window.close();
+                            }, 1000);
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            
+            printWindow.document.close();
+            
+            // Tutup modal setelah memulai print
+            closePrintModal();
+            
+            // Beri notifikasi
+            showNotification(`Sedang mencetak untuk ${mode === 'customer' ? 'Customer' : 'Internal'}...`, 'success');
+        }
+        
+        function printCustomerRFQ() {
+            printRFQ('customer');
+        }
+        
+        function printInternalRFQ() {
+            printRFQ('internal');
+        }
+        
+        // ==============================
+        // PROFIT ANALYSIS FUNCTIONS
+        // ==============================
+        
+        function loadProfitAnalysis() {
+            const period = document.getElementById('analysisPeriod').value;
+            let filteredData = [...rfqData];
+            
+            if (period !== 'all') {
+                const now = new Date();
+                filteredData = rfqData.filter(rfq => {
+                    const rfqDate = new Date(rfq.date);
+                    
+                    if (period === 'today') {
+                        return rfqDate.toDateString() === now.toDateString();
+                    } else if (period === 'week') {
+                        const weekAgo = new Date(now);
+                        weekAgo.setDate(now.getDate() - 7);
+                        return rfqDate >= weekAgo;
+                    } else if (period === 'month') {
+                        const monthAgo = new Date(now);
+                        monthAgo.setMonth(now.getMonth() - 1);
+                        return rfqDate >= monthAgo;
+                    } else if (period === 'quarter') {
+                        const quarterAgo = new Date(now);
+                        quarterAgo.setMonth(now.getMonth() - 3);
+                        return rfqDate >= quarterAgo;
+                    }
+                    return true;
+                });
+            }
+            
+            // Calculate statistics
+            const totalRFQ = filteredData.length;
+            let totalProfit = 0;
+            let totalMargin = 0;
+            let totalItems = 0;
+            let rfqWithProfit = 0;
+            
+            filteredData.forEach(rfq => {
+                totalProfit += rfq.totalProfit || 0;
+                if (rfq.averageMargin) {
+                    totalMargin += rfq.averageMargin;
+                    rfqWithProfit++;
+                }
+                totalItems += rfq.items ? rfq.items.length : 0;
+            });
+            
+            const avgMargin = rfqWithProfit > 0 ? (totalMargin / rfqWithProfit) : 0;
+            
+            document.getElementById('analysisTotalRFQ').textContent = totalRFQ;
+            document.getElementById('analysisTotalProfit').textContent = formatCurrencyDisplay(totalProfit);
+            document.getElementById('analysisAvgMargin').textContent = avgMargin.toFixed(1) + '%';
+            document.getElementById('analysisTotalItems').textContent = totalItems;
+            
+            // Load top profit RFQs
+            loadTopProfitRFQs(filteredData);
+            
+            // Load low margin RFQs
+            loadLowMarginRFQs(filteredData);
+        }
+        
+        function loadTopProfitRFQs(data) {
+            const tbody = document.querySelector('#topProfitRFQs tbody');
+            if (!tbody) return;
+            
+            tbody.innerHTML = '';
+            
+            const topRFQs = [...data]
+                .sort((a, b) => (b.totalProfit || 0) - (a.totalProfit || 0))
+                .slice(0, 10);
+            
+            topRFQs.forEach(rfq => {
+                const marginClass = (rfq.averageMargin || 0) >= 20 ? 'profit-cell' : 
+                                  (rfq.averageMargin || 0) >= 10 ? 'margin-cell' : 'currency-cell';
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${rfq.rfqNumber || '-'}</td>
+                    <td>${rfq.customerName || '-'}</td>
+                    <td>${formatDate(rfq.date)}</td>
+                    <td class="currency-cell">${formatCurrencyDisplay(rfq.grandTotal || 0)}</td>
+                    <td class="profit-cell">${formatCurrencyDisplay(rfq.totalProfit || 0)}</td>
+                    <td class="${marginClass}">${(rfq.averageMargin || 0).toFixed(1)}%</td>
+                    <td><span class="status-badge status-${rfq.status}">${getStatusText(rfq.status)}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" onclick="viewRFQ('${rfq.id}', 'internal')">
+                            <i class="fas fa-eye"></i> Detail
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        function loadLowMarginRFQs(data) {
+            const tbody = document.querySelector('#lowMarginRFQs tbody');
+            if (!tbody) return;
+            
+            tbody.innerHTML = '';
+            
+            const lowMarginRFQs = data
+                .filter(rfq => (rfq.averageMargin || 0) < 10 && (rfq.averageMargin || 0) > 0)
+                .sort((a, b) => (a.averageMargin || 0) - (b.averageMargin || 0));
+            
+            lowMarginRFQs.forEach(rfq => {
+                const marginClass = (rfq.averageMargin || 0) < 0 ? 'profit-cell' : 'margin-cell';
+                const marginValue = (rfq.averageMargin || 0).toFixed(1);
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${rfq.rfqNumber || '-'}</td>
+                    <td>${rfq.customerName || '-'}</td>
+                    <td>${formatDate(rfq.date)}</td>
+                    <td class="currency-cell">${formatCurrencyDisplay(rfq.grandTotal || 0)}</td>
+                    <td class="${marginClass}">${formatCurrencyDisplay(rfq.totalProfit || 0)}</td>
+                    <td class="${marginClass}">${marginValue}%</td>
+                    <td><span class="status-badge status-${rfq.status}">${getStatusText(rfq.status)}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-warning" onclick="editRFQ('${rfq.id}')">
+                            <i class="fas fa-edit"></i> Review
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        // ==============================
+        // UTILITY FUNCTIONS - PERBAIKAN
+        // ==============================
+        
+        // Format currency untuk input (tanpa Rp)
+        function formatCurrencyInput(amount) {
+            if (typeof amount !== 'number') {
+                amount = parseFloat(amount) || 0;
+            }
+            return amount.toLocaleString('id-ID', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            });
+        }
+        
+        // Parse currency dari string input
+        function parseCurrency(currencyString) {
+            if (!currencyString) return 0;
+            const cleaned = currencyString.toString()
+                .replace(/[^0-9.,]/g, '')
+                .replace(/\./g, '')
+                .replace(',', '.');
+            const result = parseFloat(cleaned) || 0;
+            return isNaN(result) ? 0 : result;
+        }
+        
+        // Format currency untuk display (dengan Rp dan titik)
+        function formatCurrencyDisplay(amount) {
+            if (typeof amount !== 'number') {
+                amount = parseFloat(amount) || 0;
+            }
+            return 'Rp ' + amount.toLocaleString('id-ID', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            });
+        }
+        
+        // Format currency untuk cetakan (sesuai gambar)
+        function formatCurrencyPrint(amount) {
+            if (typeof amount !== 'number') {
+                amount = parseFloat(amount) || 0;
+            }
+            return amount.toLocaleString('id-ID', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).replace(/,/g, '.');
+        }
+        
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            if (isNaN(date.getTime())) return '-';
+            return date.toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric'
+            });
+        }
+        
+        function getStatusText(status) {
+            const statusMap = {
+                'draft': 'Draft',
+                'pending': 'Pending',
+                'sent': 'Terkirim',
+                'accepted': 'Diterima',
+                'rejected': 'Ditolak'
+            };
+            return statusMap[status] || status;
+        }
+        
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            if (!notification) return;
+            
+            notification.textContent = message;
+            notification.className = `notification ${type}`;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // ==============================
+        // INITIALIZATION - PERBAIKAN KOMPREHENSIF
+        // ==============================
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // Setup dasar
+            setupSidebarToggle();
+            setupMobileMenu();
+            setupNavigation();
+            initData();
+            
+            // Connect semua tombol dengan event listener yang benar
+            
+            // Tombol Auto Generate RFQ Number
+            const generateRFQBtn = document.getElementById('generateRFQBtn');
+            if (generateRFQBtn) {
+                generateRFQBtn.addEventListener('click', generateRFQNumber);
+            }
+            
+            // Tombol di halaman Buat RFQ
+            const addItemBtn = document.getElementById('addItemBtn');
+            if (addItemBtn) {
+                addItemBtn.addEventListener('click', () => addItemRow());
+            }
+            
+            const addSampleItemBtn = document.getElementById('addSampleItemBtn');
+            if (addSampleItemBtn) {
+                addSampleItemBtn.addEventListener('click', addSampleItem);
+            }
+            
+            const clearItemsBtn = document.getElementById('clearItemsBtn');
+            if (clearItemsBtn) {
+                clearItemsBtn.addEventListener('click', clearAllItems);
+            }
+            
+            const previewBtn = document.getElementById('previewBtn');
+            if (previewBtn) {
+                previewBtn.addEventListener('click', () => showPrintModal(null, 'customer'));
+            }
+            
+            const resetBtn = document.getElementById('resetBtn');
+            if (resetBtn) {
+                resetBtn.addEventListener('click', resetForm);
+            }
+            
+            const saveBtn = document.getElementById('saveBtn');
+            if (saveBtn) {
+                saveBtn.addEventListener('click', saveRFQ);
+            }
+            
+            const saveDraftBtn = document.getElementById('saveDraftBtn');
+            if (saveDraftBtn) {
+                saveDraftBtn.addEventListener('click', saveDraft);
+            }
+            
+            // RFQ List buttons
+            const searchRFQ = document.getElementById('searchRFQ');
+            if (searchRFQ) {
+                searchRFQ.addEventListener('input', loadRFQList);
+            }
+            
+            const statusFilter = document.getElementById('statusFilter');
+            if (statusFilter) {
+                statusFilter.addEventListener('change', loadRFQList);
+            }
+            
+            const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+            if (resetFiltersBtn) {
+                resetFiltersBtn.addEventListener('click', resetFilters);
+            }
+            
+            const pageSize = document.getElementById('pageSize');
+            if (pageSize) {
+                pageSize.addEventListener('change', loadRFQList);
+            }
+            
+            const prevPageBtn = document.getElementById('prevPageBtn');
+            if (prevPageBtn) {
+                prevPageBtn.addEventListener('click', () => changePage(-1));
+            }
+            
+            const nextPageBtn = document.getElementById('nextPageBtn');
+            if (nextPageBtn) {
+                nextPageBtn.addEventListener('click', () => changePage(1));
+            }
+            
+            // Analysis page
+            const analysisPeriod = document.getElementById('analysisPeriod');
+            if (analysisPeriod) {
+                analysisPeriod.addEventListener('change', loadProfitAnalysis);
+            }
+            
+            // Print modal buttons
+            const closePrintModalBtn = document.getElementById('closePrintModalBtn');
+            if (closePrintModalBtn) {
+                closePrintModalBtn.addEventListener('click', closePrintModal);
+            }
+            
+            const closePrintModalBtn2 = document.getElementById('closePrintModalBtn2');
+            if (closePrintModalBtn2) {
+                closePrintModalBtn2.addEventListener('click', closePrintModal);
+            }
+            
+            const printCustomerBtn = document.getElementById('printCustomerBtn');
+            if (printCustomerBtn) {
+                printCustomerBtn.addEventListener('click', printCustomerRFQ);
+            }
+            
+            const printInternalBtn = document.getElementById('printInternalBtn');
+            if (printInternalBtn) {
+                printInternalBtn.addEventListener('click', printInternalRFQ);
+            }
+            
+            // Image URL modal buttons
+            const closeImageUrlModalBtn = document.getElementById('closeImageUrlModalBtn');
+            if (closeImageUrlModalBtn) {
+                closeImageUrlModalBtn.addEventListener('click', closeImageUrlModal);
+            }
+            
+            const cancelImageUrlBtn = document.getElementById('cancelImageUrlBtn');
+            if (cancelImageUrlBtn) {
+                cancelImageUrlBtn.addEventListener('click', closeImageUrlModal);
+            }
+            
+            const saveImageUrlBtn = document.getElementById('saveImageUrlBtn');
+            if (saveImageUrlBtn) {
+                saveImageUrlBtn.addEventListener('click', saveImageUrlFromModal);
+            }
+            
+            // Modal image URL input event
+            const modalImageUrl = document.getElementById('modalImageUrl');
+            if (modalImageUrl) {
+                modalImageUrl.addEventListener('input', function() {
+                    updateModalPreview(this.value);
+                });
+            }
+            
+            // Close modal when clicking outside
+            const printModal = document.getElementById('printModal');
+            if (printModal) {
+                printModal.addEventListener('click', function(e) {
+                    if (e.target === this) closePrintModal();
+                });
+            }
+            
+            const imageUrlModal = document.getElementById('imageUrlModal');
+            if (imageUrlModal) {
+                imageUrlModal.addEventListener('click', function(e) {
+                    if (e.target === this) closeImageUrlModal();
+                });
+            }
+            
+            // Close modal with Escape key
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    if (document.getElementById('printModal')?.classList.contains('active')) {
+                        closePrintModal();
+                    }
+                    if (document.getElementById('imageUrlModal')?.classList.contains('active')) {
+                        closeImageUrlModal();
+                    }
+                }
+            });
+            
+            // Auto generate RFQ number on page load
+            generateRFQNumber();
+            
+            // Load initial data
+            updateDashboard();
+            loadRFQList();
+            loadProfitAnalysis();
+        });
+    </script>
+</body>
+</html>
